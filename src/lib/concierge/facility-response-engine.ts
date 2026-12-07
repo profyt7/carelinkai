@@ -24,7 +24,7 @@ import { guardDeclineText } from '@/lib/phi-guard';
 import { sendFacilityResponseRequestEmail } from '@/lib/email';
 import { signUnsubscribeToken } from '@/lib/unsubscribe-token';
 import { createInAppNotification } from '@/lib/services/notifications';
-import { SUPPRESSED_TEST } from '@/lib/concierge/test-orders';
+import { SUPPRESSED_DEMO, SUPPRESSED_TEST } from '@/lib/concierge/test-orders';
 import {
   buildFacilitySummary,
   rollupObservedAccept,
@@ -96,7 +96,7 @@ export async function createFacilityResponsesForShortlist(args: {
   });
   const homes = await prisma.assistedLivingHome.findMany({
     where: { id: { in: args.homeIds } },
-    select: { id: true, name: true, contactEmail: true, outreachEmail: true, operator: { select: { user: { select: { email: true } } } } },
+    select: { id: true, name: true, isDemo: true, contactEmail: true, outreachEmail: true, operator: { select: { user: { select: { email: true } } } } },
   });
   const sec = secret();
   const postal = postalAddress();
@@ -113,6 +113,17 @@ export async function createFacilityResponsesForShortlist(args: {
         source: 'SYSTEM',
       });
       out.push({ responseId: '', homeId: home.id, status: 'PENDING', delivery: SUPPRESSED_TEST });
+      continue;
+    }
+    if (home.isDemo) {
+      // Demo listing: never contact it, whatever the request. Logged, nothing stored or sent.
+      console.warn(`[facility-response] ${SUPPRESSED_DEMO}: search ${search.id} home ${home.id}`);
+      await recordEvent(prisma, {
+        entityType: 'PLACEMENT_SEARCH', entityId: search.id, eventType: 'facility.contact_suppressed', field: 'facilityResponse',
+        oldValue: null, newValue: { homeId: home.id, reason: SUPPRESSED_DEMO },
+        source: 'SYSTEM',
+      });
+      out.push({ responseId: '', homeId: home.id, status: 'PENDING', delivery: SUPPRESSED_DEMO });
       continue;
     }
     const existing = await prisma.facilityResponse.findUnique({ where: { searchId_homeId: { searchId: search.id, homeId: home.id } } });

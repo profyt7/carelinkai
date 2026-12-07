@@ -187,11 +187,10 @@ describe('route handlers (the same rule inside the API routes)', () => {
     expect('error' in (await requireOperatorOrAdminForPhi())).toBe(false);
   });
 
-  it('DP without 2FA: case submit (placement-request) → 403 step-up', async () => {
+  it('legacy direct placement-request is retired: 410 for everyone (middleware still 403s a DP without 2FA first)', async () => {
     session.current = { user: DP_NO_2FA };
     const { POST } = await import('@/app/api/discharge-planner/placement-request/route');
-    const res = await POST(new NextRequest('http://localhost/api/discharge-planner/placement-request', { method: 'POST', body: JSON.stringify({ homeId: 'h1', patientInfo: {} }) }));
-    expect(res.status).toBe(403);
-    expect((await res.json()).code).toBe(TWO_FACTOR_STEP_UP_CODE);
+    const res = await POST();
+    expect(res.status).toBe(410);
   });
 });
