@@ -2413,6 +2413,14 @@ model PlacementSearch {
   /// Where the request came from (sprint W4 0a): null/'dp_app' = a discharge
   /// planner in the app; 'concierge_page' = a private-pay family via /concierge.
   source               String?
+  /// Planner pilot (public request form, source 'pilot_form'). FIXED CODES ONLY, validated
+  /// in src/lib/pilot/options.ts and employers.ts: never free text, never patient-identifying.
+  /// Nullable / empty for every other request; no backfill.
+  region               String? // PILOT_REGIONS code
+  timeline             String? // PILOT_TIMELINES code
+  needs                String[]           @default([]) // PILOT_NEEDS codes
+  payerOption          String? // PILOT_PAYER_OPTIONS code (payerSource stays the structured tag)
+  employerCode         String? // PILOT_EMPLOYERS code
   createdAt            DateTime           @default(now())
   updatedAt            DateTime           @updatedAt
   user                 User               @relation(fields: [userId], references: [id], onDelete: Cascade)
