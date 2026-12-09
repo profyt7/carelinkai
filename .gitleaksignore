@@ -1,0 +1,8 @@
+# Exact-fingerprint ignores for gitleaks findings that are not credentials.
+# Each entry needs a comment saying why. Prefer fixing the text; use this only
+# for a match already in a commit that can't be rewritten (no force-push).
+#
+# PR #103: the prose "notifications/weekly note" in a session summary matched
+# generic-api-key. The text was reworded in the next commit; this covers only
+# the original commit's line.
+4e50782caa2ac9338a47872a275ba18735fe9a98:context/DEV_SESSION_SUMMARIES.md:generic-api-key:3003

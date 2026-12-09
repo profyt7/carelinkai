@@ -3000,7 +3000,7 @@
 ### 2026-12-09 — Planner pilot scoping + step 1 (retire legacy direct placement route) merged
 - **Objective:** scope a 30-day discharge-planner pilot (read-only report), then ship step 1: retire the legacy direct-to-operator placement-request route and stop the facility-response engine contacting demo homes. Remove the auto-merge workflow.
 - **Work completed:**
-  - 12/07 scoping report (no code): one-step planner request, open-beds page, STAFF queue access, notifications/weekly note, PR plan and risks. Chris's nine decisions recorded 12/08 (see OL-270).
+  - 12/07 scoping report (no code): one-step planner request, open-beds page, STAFF queue access, notifications and the weekly note, PR plan and risks. Chris's nine decisions recorded 12/08 (see OL-270).
   - Found an existing patient-data email path: `placement-request/route.ts` emailed free-text patient details, unescaped, to operators with no test/demo check (behind sign-in and 2FA; no evidence it ever carried real data).
   - #102 `eeb20dd` merged 12/09 on Chris's OK (merge commit, CI fully green): route → 410, modal concierge-only, `isDemo` skip in the facility-response engine, retired-route + demo tests, and the fixed-clock fix in `claim-resend-list.unit.test.ts`.
   - Production verified 12/09: footer `eeb20dd`, health green, anonymous POST → 410 (no facility could be contacted: the handler reads nothing).
