@@ -15,3 +15,6 @@ export function isTestContact(c: { email?: string | null; name?: string | null }
 
 /** Logged / stored for every facility contact skipped because the request is a test. */
 export const SUPPRESSED_TEST = 'suppressed (test)';
+
+/** Logged for every facility contact skipped because the home is a demo listing (#79/#82): never emailed. */
+export const SUPPRESSED_DEMO = 'suppressed (demo listing)';

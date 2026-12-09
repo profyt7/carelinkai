@@ -287,7 +287,6 @@ export default function SearchResults({ searchId, query, matches, totalMatches }
         onClose={handleCloseModal}
         home={selectedHome}
         searchId={searchId}
-        mode="concierge"
       />
     </div>
   );

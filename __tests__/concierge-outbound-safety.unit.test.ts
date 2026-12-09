@@ -63,7 +63,7 @@ import { prisma } from '@/lib/prisma';
 import { PATCH } from '@/app/api/admin/concierge/[id]/route';
 import { POST as requestTour } from '@/app/api/discharge-planner/concierge/[id]/tour/route';
 import { handlePaymentLinkCheckoutCompleted, markPaid, releaseShortlist, reopenOrder, runConciergeOrderSweep, sendPaymentLink } from '@/lib/concierge/pay-when-ready';
-import { isTestContact, SUPPRESSED_TEST } from '@/lib/concierge/test-orders';
+import { isTestContact, SUPPRESSED_DEMO, SUPPRESSED_TEST } from '@/lib/concierge/test-orders';
 import { createOrder, monthlyCommittedCount } from '@/lib/concierge/orders';
 
 const P = prisma as any;
@@ -155,6 +155,18 @@ describe('real orders: homes are emailed only after confirmation, never twice', 
     await respond(['h-maple', 'h-heritage'], ['h-maple', 'h-heritage']);
     expect(facilityEmail).toHaveBeenCalledTimes(2);
     expect((facilityEmail.mock.calls as any[])[1][0]).toMatchObject({ toEmail: 'info@heritage.example' });
+  });
+});
+
+describe('demo listings are never contacted, even on a real request', () => {
+  it('Send skips a demo home (logged "suppressed (demo listing)", no row, no email) and still emails the real one', async () => {
+    (db.homes[0] as any).isDemo = true; // Heritage is a demo listing
+    expect((await respond(['h-heritage', 'h-maple'], ['h-heritage', 'h-maple'])).status).toBe(200);
+    expect(facilityEmail).toHaveBeenCalledTimes(1);
+    expect(facilityEmail).toHaveBeenCalledWith(expect.objectContaining({ toEmail: 'admissions@maple.example' }));
+    expect(P.facilityResponse.create).toHaveBeenCalledTimes(1);
+    expect(P.facilityResponse.create.mock.calls[0][0].data.homeId).toBe('h-maple');
+    expect(suppressedEvents().map((e: any) => [e.newValue.homeId, e.newValue.reason])).toEqual([['h-heritage', SUPPRESSED_DEMO]]);
   });
 });
 

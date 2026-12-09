@@ -51,6 +51,8 @@ describe('buildResendRows', () => {
   });
 
   it('mints a verifying 45-day link per row and preserves a real cohort only', () => {
+    // Verify at the test's fixed NOW: the links expire 45 days after it, so the real clock made this fail from 11/28.
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(NOW);
     for (const r of list.rows) {
       const token = decodeURIComponent(r.claimLink.split('token=')[1]);
       const payload = verifyClaimToken(token, SECRET);
@@ -62,6 +64,7 @@ describe('buildResendRows', () => {
     expect(verifyClaimToken(decodeURIComponent(warm.claimLink.split('token=')[1]), SECRET)?.cohort).toBe('CLEVELAND_AGENCIES');
     expect(list.rows.find((r) => r.homeId === 'h-new')!.cohort).toBeNull();
     expect(list.rows[0].expiresAt).toBe(new Date(NOW + 45 * 86_400_000).toISOString());
+    clock.mockRestore();
   });
 
   it('isWarmLead matches the two VA warm leads loosely', () => {
