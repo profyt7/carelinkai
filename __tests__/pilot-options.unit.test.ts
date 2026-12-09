@@ -55,12 +55,12 @@ describe('employer list (v1)', () => {
 
   it('every facility has a reference city; the city shows only where flagged', () => {
     for (const e of facilities) expect(e.city).toBeTruthy();
-    const rae = findPilotEmployer('nf-rae-ann-suburban')!;
-    expect(pilotEmployerLabel(rae)).toBe('Rae Ann Suburban (Westlake)');
+    expect(pilotEmployerLabel(findPilotEmployer('nf-euclid-beach-healthcare')!)).toBe('Euclid Beach Healthcare (Cleveland)');
+    expect(pilotEmployerLabel(findPilotEmployer('nf-rae-ann-suburban')!)).toBe('Rae Ann Suburban');
     expect(pilotEmployerLabel(findPilotEmployer('nf-altenheim')!)).toBe('Altenheim');
-    // Founder decision 12/09: the city shows only for the two Rae-Ann sites and the two Euclid Beach homes.
+    // Founder decision 12/09: the city shows only for the two Euclid Beach homes.
     expect(PILOT_EMPLOYERS.filter((e) => e.showCity).map((e) => e.name)).toEqual([
-      'Euclid Beach Healthcare', 'Gardens of Euclid Beach', 'Rae Ann Suburban', 'Rae-Ann Westlake',
+      'Euclid Beach Healthcare', 'Gardens of Euclid Beach',
     ]);
     for (const e of PILOT_EMPLOYERS.filter((x) => x.group !== 'NURSING_FACILITY')) expect(e.showCity).toBeUndefined();
   });
