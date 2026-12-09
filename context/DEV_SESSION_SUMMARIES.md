@@ -2996,3 +2996,18 @@
   No env, Render, Resend, Twilio, Stripe or Sentry changes. No email or SMS sent. Claim drip stays off. No facility contacted.
 - **New risks/blockers:** OL-266 (hub date stuck at Oct 17 until listings are verified), OL-267 (Bloom at Rocky River: Canton street address in its JSON-LD), OL-268 (stale-footer sighting, low), OL-269 (Render image packages; `which gs convert magick`).
 - **Recommended next step:** Chris, in the Render shell: claim-link mint, Arden Courts city fix and link checker (OL-261), `which gs convert magick` (OL-269), and delete `test/claim-link-check-once` on GitHub (OL-265). Then get listings verified so the hub dates move (OL-266) and fix Bloom at Rocky River's address (OL-267).
+
+### 2026-12-09 — Planner pilot scoping + step 1 (retire legacy direct placement route) merged
+- **Objective:** scope a 30-day discharge-planner pilot (read-only report), then ship step 1: retire the legacy direct-to-operator placement-request route and stop the facility-response engine contacting demo homes. Remove the auto-merge workflow.
+- **Work completed:**
+  - 12/07 scoping report (no code): one-step planner request, open-beds page, STAFF queue access, notifications and the weekly note, PR plan and risks. Chris's nine decisions recorded 12/08 (see OL-270).
+  - Found an existing patient-data email path: `placement-request/route.ts` emailed free-text patient details, unescaped, to operators with no test/demo check (behind sign-in and 2FA; no evidence it ever carried real data).
+  - #102 `eeb20dd` merged 12/09 on Chris's OK (merge commit, CI fully green): route → 410, modal concierge-only, `isDemo` skip in the facility-response engine, retired-route + demo tests, and the fixed-clock fix in `claim-resend-list.unit.test.ts`.
+  - Production verified 12/09: footer `eeb20dd`, health green, anonymous POST → 410 (no facility could be contacted: the handler reads nothing).
+  - This PR: deletes `.github/workflows/automerge.yml` (its 12/07 run on #102 was a `startup_failure`; it never acted on #102).
+- **Files changed:** #102: `src/app/api/discharge-planner/placement-request/route.ts`, `src/app/discharge-planner/search/_components/PlacementRequestModal.tsx`, `src/app/discharge-planner/search/_components/SearchResults.tsx`, `src/lib/concierge/facility-response-engine.ts`, `src/lib/concierge/test-orders.ts`, `__tests__/placement-request-retired.unit.test.ts` (new), `__tests__/concierge-outbound-safety.unit.test.ts`, `__tests__/two-factor-step-up.test.ts`, `__tests__/claim-resend-list.unit.test.ts`. This PR: `.github/workflows/automerge.yml` (deleted), the three `context/` files.
+- **Commands run:** `npx tsc --noEmit`, `npx jest --ci` (230 suites, 2618 passed, 10 skipped), `next lint` on changed files, demo test run with the check disabled (fails as expected), `gh api` for PR/merge/checks, logged-out `curl` of production (footer SHA, 410).
+- **Tests/build status:** #102 CI green on `e26df44`; every workflow on `eeb20dd` green.
+- **Deployment impact:** live on `eeb20dd`. No migration. No env, Render, Resend, Twilio, Stripe or Sentry changes. No email or SMS sent. Claim drip stays off. No facility contacted.
+- **New risks/blockers:** OL-270 step 2 blocked on the employer list; step 5 footer address pending Chris (Canton address in `src/lib/contact.ts`); OL-272 register has no rate limit; OL-273 unattributed admin availability/pricing actions; OL-274 fixed-date token tests.
+- **Recommended next step:** Chris sends the employer list; scope step 2 (schema + `/request` form) and build on his go. Fix OL-272 inside step 2/3 and OL-273 before the STAFF user gets access.
