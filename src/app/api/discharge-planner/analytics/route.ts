@@ -5,6 +5,7 @@
 
 export const dynamic = "force-dynamic";
 
+import { NOT_UNCONFIRMED } from '@/lib/pilot/unconfirmed';
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth-utils";
@@ -45,6 +46,7 @@ export async function GET(request: NextRequest) {
     const searches = await prisma.placementSearch.findMany({
       where: {
         userId: user.id,
+        AND: [NOT_UNCONFIRMED],
         createdAt: {
           gte: startDate,
         },

@@ -13,6 +13,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireRole } from '@/lib/auth-utils';
 import { UserRole } from '@prisma/client';
+import { PILOT_UNCONFIRMED_STATUS } from '@/lib/pilot/unconfirmed';
 
 const VALID = ['SUBMITTED', 'MATCHING', 'SHORTLIST_READY', 'WAITLIST', 'PENDING_PAYMENT'];
 
@@ -23,7 +24,7 @@ export async function GET(request: NextRequest) {
 
     const where: any = { isConcierge: true };
     if (status && VALID.includes(status)) where.conciergeStatus = status;
-    else where.NOT = { conciergeStatus: 'PENDING_PAYMENT' };
+    else where.NOT = { conciergeStatus: { in: ['PENDING_PAYMENT', PILOT_UNCONFIRMED_STATUS] } }; // unconfirmed pilot requests are never in the queue
 
     const rows = await prisma.placementSearch.findMany({
       where,

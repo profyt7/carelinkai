@@ -5,13 +5,14 @@
  * responses for demo homes are dropped before counting.
  */
 
+import { NOT_UNCONFIRMED } from '@/lib/pilot/unconfirmed';
 import { prisma } from '@/lib/prisma';
 import { computeConciergeMetrics, type ConciergeMetrics, type MetricRequest } from '@/lib/concierge/metrics';
 import { loadPlannerLeadDates } from '@/lib/leads/inbound-lead-admin';
 
 export async function loadConciergeMetricInputs(): Promise<MetricRequest[]> {
   const rows = await prisma.placementSearch.findMany({
-    where: { isConcierge: true, isTest: false, user: { isDemo: false } },
+    where: { isConcierge: true, isTest: false, user: { isDemo: false }, AND: [NOT_UNCONFIRMED] },
     select: {
       id: true,
       userId: true,

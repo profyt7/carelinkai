@@ -33,11 +33,17 @@ import { SMS_CONSENT_FORMS } from '@/lib/consent/sms-consent';
 import { verifyClaimToken } from '@/lib/claim-token';
 import { errorSummary } from '@/lib/log-safe';
 import { PROVIDER_CATEGORY_VALUES } from '@/lib/providers/categories';
+import { rateLimit } from '@/lib/rate-limit';
 
 
 // Constants
 const SALT_ROUNDS = 12;
 const TOKEN_EXPIRY_HOURS = 24;
+
+// OL-272: sign-up had no limit. 10 attempts per IP per hour, counted before the body is read.
+// Bypassed only where the e2e suites set ALLOW_DEV_ENDPOINTS=1 (never set in production), like /api/auth.
+const REGISTER_LIMIT = 10;
+const registerLimiter = rateLimit({ interval: 60 * 60 * 1000, limit: REGISTER_LIMIT, uniqueTokenPerInterval: 5000 });
 
 // Input validation schema
 const registrationSchema = z.object({
@@ -137,7 +143,18 @@ async function sendVerificationEmailToUser(userId: string): Promise<boolean> {
  * POST handler for user registration
  */
 export async function POST(request: NextRequest) {
-  
+  if (process.env['ALLOW_DEV_ENDPOINTS'] !== '1') {
+    const ip = (request.headers.get('x-forwarded-for') || 'unknown').split(',')[0]!.trim() || 'unknown';
+    try {
+      await registerLimiter.check(REGISTER_LIMIT, `register:${ip}`);
+    } catch {
+      return NextResponse.json(
+        { success: false, message: "Too many sign-up attempts. Please try again later." },
+        { status: 429 }
+      );
+    }
+  }
+
   let rawBody: any;
   try {
     // Parse and validate request body

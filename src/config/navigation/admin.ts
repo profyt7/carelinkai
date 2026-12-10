@@ -31,6 +31,7 @@ export const ADMIN_NAV: NavItem[] = [
       a('concierge-metrics', 'Concierge Metrics', FiBarChart2, '/admin/concierge/metrics'),
       a('checkout-preflight', 'Checkout Preflight', FiBarChart2, '/admin/checkout-preflight'),
       a('dp-leads', 'DP Leads', Stethoscope, '/admin/dp-leads'),
+      a('pilot', 'Planner Pilot', Stethoscope, '/admin/pilot'),
       a('availability-pings', 'Availability Pings', FiHome, '/admin/availability-pings'),
       a('call-qa', 'Call QA', FiHome, '/admin/call-qa'),
       a('inbound-leads', 'Inbound Leads', Stethoscope, '/admin/inbound-leads'),

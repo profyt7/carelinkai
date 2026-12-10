@@ -5,6 +5,7 @@
 
 export const dynamic = "force-dynamic";
 
+import { NOT_UNCONFIRMED } from '@/lib/pilot/unconfirmed';
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, requireRole, phiStepUpResponse } from "@/lib/auth-utils";
@@ -24,6 +25,7 @@ export async function GET(request: NextRequest) {
     const recentSearches = await prisma.placementSearch.findMany({
       where: {
         userId: user.id,
+        AND: [NOT_UNCONFIRMED],
       },
       include: {
         placementRequests: {
@@ -86,7 +88,7 @@ export async function GET(request: NextRequest) {
     // Calculate statistics
     const stats = {
       totalSearches: await prisma.placementSearch.count({
-        where: { userId: user.id },
+        where: { userId: user.id, AND: [NOT_UNCONFIRMED] },
       }),
       totalPlacements: await prisma.placementRequest.count({
         where: {
@@ -110,6 +112,7 @@ export async function GET(request: NextRequest) {
       searchesLast30Days: await prisma.placementSearch.count({
         where: {
           userId: user.id,
+          AND: [NOT_UNCONFIRMED],
           createdAt: { gte: thirtyDaysAgo },
         },
       }),

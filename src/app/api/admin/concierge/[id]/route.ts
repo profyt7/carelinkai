@@ -24,6 +24,7 @@
 
 export const dynamic = 'force-dynamic';
 
+import { isUnconfirmed } from '@/lib/pilot/unconfirmed';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
@@ -126,6 +127,10 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     });
     if (!existing || !existing.isConcierge) {
       return NextResponse.json({ error: 'Concierge request not found' }, { status: 404 });
+    }
+    // Planner pilot: an unconfirmed request is not actionable until the planner confirms it.
+    if (isUnconfirmed(existing)) {
+      return NextResponse.json({ error: 'This request has not been confirmed by the planner yet.', code: 'REQUEST_UNCONFIRMED' }, { status: 409 });
     }
 
     if (parsed.action === 'matching') {

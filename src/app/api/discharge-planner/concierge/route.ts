@@ -14,6 +14,7 @@
 
 export const dynamic = 'force-dynamic';
 
+import { NOT_UNCONFIRMED } from '@/lib/pilot/unconfirmed';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
@@ -140,7 +141,7 @@ export async function GET() {
     const stepUp = phiStepUpResponse(user);
     if (stepUp) return stepUp;
     const rows = await prisma.placementSearch.findMany({
-      where: { userId: user.id, isConcierge: true },
+      where: { userId: user.id, isConcierge: true, AND: [NOT_UNCONFIRMED] },
       select: {
         id: true,
         queryText: true,

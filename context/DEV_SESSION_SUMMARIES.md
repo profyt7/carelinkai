@@ -3011,3 +3011,18 @@
 - **Deployment impact:** live on `eeb20dd`. No migration. No env, Render, Resend, Twilio, Stripe or Sentry changes. No email or SMS sent. Claim drip stays off. No facility contacted.
 - **New risks/blockers:** OL-270 step 2 blocked on the employer list; step 5 footer address pending Chris (Canton address in `src/lib/contact.ts`); OL-272 register has no rate limit; OL-273 unattributed admin availability/pricing actions; OL-274 fixed-date token tests.
 - **Recommended next step:** Chris sends the employer list; scope step 2 (schema + `/request` form) and build on his go. Fix OL-272 inside step 2/3 and OL-273 before the STAFF user gets access.
+
+### 2026-12-10 — Planner pilot step 2: request fields (2a, merged) + public request form (2b, PR open)
+- **Objective:** Step 2 of the planner pilot (OL-270): the fixed-choice request fields and pause setting, then the public `/request` form, its API, the admin pause screen and the sign-up rate limit (OL-272).
+- **Work completed:**
+  - #103 `8c73649` merged 12/09: removed the auto-merge workflow, context updates.
+  - 2a, #104 `1f8c024` merged 12/09 on Chris's OK: five `PlacementSearch` columns (own migration), employer list v1 (6 hospital systems, 64 nursing facilities, "Not listed"), option lists, pause setting and admin API. City shown only for the two Euclid Beach names (Chris's correction).
+  - 2b, PR open, not merged: `/request` page and form, `POST /api/pilot/request`, `/admin/pilot` pause screen, register limiter. Paused by default; no email; no patient field.
+- **Files changed (2b):** `src/app/request/{layout,page,PilotRequestForm}.tsx`, `src/app/api/pilot/request/route.ts`, `src/lib/pilot/{request-schema,create-request,render-token}.ts`, `src/app/admin/pilot/page.tsx`, `src/config/navigation/admin.ts`, `src/lib/routing/public-routes.ts`, `src/app/api/auth/register/route.ts`, tests `__tests__/pilot-request-schema.unit.test.ts`, `pilot-request-api.unit.test.ts`, `register-rate-limit.unit.test.ts`, `navigation-role-parity.unit.test.ts`, `context/*`.
+- **Commands run:** `npx tsc --noEmit`, `npx next lint` on changed paths, `npx jest --ci`, gitleaks (tree + commits), local Postgres 16 with all migrations + `next dev` + a real-browser submit.
+- **Tests/build status:** tsc clean, lint clean, full jest green locally. Local browser run: paused page shows no form and the API answers 503; with the switch opened locally a submit stored one request with no patient field and made zero third-party requests; `/admin/pilot` redirects to login when signed out. The real-database run caught a bug the mocked tests missed (the advisory-lock query must use `$executeRaw`); fixed before the PR.
+- **Deployment impact:** 2b has no migration and no env change. On merge the page exists but stays paused (no settings row on production means paused).
+- **Follow-up on #105 (12/10, Chris's decisions):** existing planner's email without sign-in is now filed as UNCONFIRMED (no cap slot, not listed, admin actions refused; no migration); pinned admin menu list in `e2e/role-navigation.spec.ts` updated after the first CI run failed on it; OL-275 opened (rate-limit counters are per process).
+- **New risks/blockers:** the form must stay paused until step 4 ships the sign-in link (an accepted request currently gets no follow-up message). Rate-limit counters are per process without Redis (OL-275, revisit before the pause is lifted).
+- **Recommended next step:** Chris reviews and merges 2b; then step 3 (fix OL-273, STAFF access limited to pilot requests).
+
