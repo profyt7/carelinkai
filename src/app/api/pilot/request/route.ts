@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
     if (outcome === 'cap_reached') {
       return NextResponse.json({ error: 'The pilot is full for this week. Please try again next week.', code: 'PILOT_FULL' }, { status: 409 });
     }
-    return NextResponse.json(ACCEPTED); // created | duplicate | ignored: indistinguishable on purpose
+    return NextResponse.json(ACCEPTED); // created | unconfirmed | duplicate | ignored: indistinguishable on purpose
   } catch (error) {
     captureError(error instanceof Error ? error : new Error('pilot request failed'), { tags: { route: 'pilot:request' } });
     return NextResponse.json({ error: 'Something went wrong. Please try again.', code: 'ERROR' }, { status: 500 });

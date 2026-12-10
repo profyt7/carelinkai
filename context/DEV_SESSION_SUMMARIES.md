@@ -3022,6 +3022,7 @@
 - **Commands run:** `npx tsc --noEmit`, `npx next lint` on changed paths, `npx jest --ci`, gitleaks (tree + commits), local Postgres 16 with all migrations + `next dev` + a real-browser submit.
 - **Tests/build status:** tsc clean, lint clean, full jest green locally. Local browser run: paused page shows no form and the API answers 503; with the switch opened locally a submit stored one request with no patient field and made zero third-party requests; `/admin/pilot` redirects to login when signed out. The real-database run caught a bug the mocked tests missed (the advisory-lock query must use `$executeRaw`); fixed before the PR.
 - **Deployment impact:** 2b has no migration and no env change. On merge the page exists but stays paused (no settings row on production means paused).
-- **New risks/blockers:** the form must stay paused until step 4 ships the sign-in link (an accepted request currently gets no follow-up message). Three behaviours need Chris's yes/no (listed in OL-270). Rate-limit counters are per process without Redis.
+- **Follow-up on #105 (12/10, Chris's decisions):** existing planner's email without sign-in is now filed as UNCONFIRMED (no cap slot, not listed, admin actions refused; no migration); pinned admin menu list in `e2e/role-navigation.spec.ts` updated after the first CI run failed on it; OL-275 opened (rate-limit counters are per process).
+- **New risks/blockers:** the form must stay paused until step 4 ships the sign-in link (an accepted request currently gets no follow-up message). Rate-limit counters are per process without Redis (OL-275, revisit before the pause is lifted).
 - **Recommended next step:** Chris reviews and merges 2b; then step 3 (fix OL-273, STAFF access limited to pilot requests).
 

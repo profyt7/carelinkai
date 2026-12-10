@@ -7,7 +7,7 @@
  * about a patient, and it SENDS NOTHING: no email to the planner, no admin
  * alert, no facility contact. (The one-time sign-in link is a later step.)
  *
- * Outcomes `created`, `duplicate` and `ignored` must look identical to the
+ * Outcomes `created`, `unconfirmed`, `duplicate` and `ignored` must look identical to the
  * caller, so the form never reveals whether an email already has an account.
  */
 import { prisma } from '@/lib/prisma';
@@ -27,6 +27,7 @@ import {
 } from './options';
 import { isPilotPaused } from './pause';
 import type { PilotRequestInput } from './request-schema';
+import { PILOT_MAX_UNCONFIRMED_PER_ACCOUNT, PILOT_UNCONFIRMED_STATUS } from './unconfirmed';
 
 /** New pilot requests accepted in any rolling 7 days, across all planners. Test requests don't count. */
 export const PILOT_WEEKLY_CAP = 5;
@@ -35,14 +36,14 @@ export const PILOT_DUPLICATE_WINDOW_MS = 24 * 60 * 60 * 1000;
 /** Arbitrary constant: serializes cap check + insert so two submits can't both take the last slot. */
 const CAP_LOCK_KEY = 74260119;
 
-export type PilotRequestOutcome = 'created' | 'duplicate' | 'ignored' | 'paused' | 'cap_reached';
+export type PilotRequestOutcome = 'created' | 'unconfirmed' | 'duplicate' | 'ignored' | 'paused' | 'cap_reached';
 
 export type PilotRequestFields = Omit<PilotRequestInput, 'renderToken' | 'company_url'>;
 
 /** Requests left this week (0 when full). Used by the page to show "full" before anyone fills the form in. */
 export async function pilotSlotsLeft(now: Date = new Date()): Promise<number> {
   const used = await prisma.placementSearch.count({
-    where: { source: PILOT_REQUEST_SOURCE, isTest: false, createdAt: { gte: new Date(now.getTime() - PILOT_WEEK_MS) } },
+    where: { source: PILOT_REQUEST_SOURCE, isTest: false, conciergeStatus: { not: PILOT_UNCONFIRMED_STATUS }, createdAt: { gte: new Date(now.getTime() - PILOT_WEEK_MS) } },
   });
   return Math.max(0, PILOT_WEEKLY_CAP - used);
 }
@@ -98,9 +99,19 @@ export async function createPilotRequest(i: PilotRequestFields, now: Date = new 
       if (same) return { outcome: 'duplicate' as const };
     }
 
-    if (!isTest) {
+    // An existing planner's email on a public form: nobody has shown they own it. File it as
+    // UNCONFIRMED (no cap slot, not actionable) until they confirm through the sign-in link.
+    const unconfirmed = Boolean(existing);
+    const queueStatus = unconfirmed ? PILOT_UNCONFIRMED_STATUS : 'SUBMITTED';
+
+    if (existing) {
+      const pending = await tx.placementSearch.count({
+        where: { userId: existing.id, source: PILOT_REQUEST_SOURCE, conciergeStatus: PILOT_UNCONFIRMED_STATUS, createdAt: { gte: new Date(now.getTime() - PILOT_WEEK_MS) } },
+      });
+      if (pending >= PILOT_MAX_UNCONFIRMED_PER_ACCOUNT) return { outcome: 'ignored' as const };
+    } else if (!isTest) {
       const used = await tx.placementSearch.count({
-        where: { source: PILOT_REQUEST_SOURCE, isTest: false, createdAt: { gte: new Date(now.getTime() - PILOT_WEEK_MS) } },
+        where: { source: PILOT_REQUEST_SOURCE, isTest: false, conciergeStatus: { not: PILOT_UNCONFIRMED_STATUS }, createdAt: { gte: new Date(now.getTime() - PILOT_WEEK_MS) } },
       });
       if (used >= PILOT_WEEKLY_CAP) return { outcome: 'cap_reached' as const };
     }
@@ -144,8 +155,8 @@ export async function createPilotRequest(i: PilotRequestFields, now: Date = new 
         searchResults: { matches: [] },
         status: 'SEARCHING',
         isConcierge: true,
-        conciergeStatus: 'SUBMITTED',
-        conciergeSubmittedAt: now,
+        conciergeStatus: queueStatus,
+        conciergeSubmittedAt: unconfirmed ? null : now,
         payerSource,
         payerLane,
         careLevel: careLevelLabel,
@@ -167,10 +178,10 @@ export async function createPilotRequest(i: PilotRequestFields, now: Date = new 
       eventType: 'status.changed',
       field: 'conciergeStatus',
       oldValue: null,
-      newValue: { status: 'SUBMITTED', payerLane, careLevel: careLevelLabel, source: PILOT_REQUEST_SOURCE },
+      newValue: { status: queueStatus, payerLane, careLevel: careLevelLabel, source: PILOT_REQUEST_SOURCE },
       source: 'DP',
     });
 
-    return { outcome: 'created' as const };
+    return { outcome: unconfirmed ? ('unconfirmed' as const) : ('created' as const) };
   });
 }

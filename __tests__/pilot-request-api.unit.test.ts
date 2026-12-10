@@ -11,6 +11,7 @@ const db: { paused: unknown; users: Row[]; searches: Row[]; events: Row[] } = { 
 const sent = jest.fn();
 
 jest.mock('@/lib/sentry', () => ({ captureError: jest.fn() }));
+jest.mock('@/lib/auth-utils', () => ({ requireRole: jest.fn(), phiStepUpResponse: () => null }));
 // Any attempt to send mail from this path fails the test.
 jest.mock('@/lib/email', () => new Proxy({}, { get: (_t, k) => (k === '__esModule' ? true : (...a: unknown[]) => sent(k, ...a)) }));
 jest.mock('@/lib/email/transactional', () => ({ sendEmail: (...a: unknown[]) => sent('sendEmail', ...a) }));
@@ -20,6 +21,7 @@ jest.mock('@/lib/prisma', () => {
     Object.entries(where).every(([k, v]) => {
       if (k === 'createdAt') return row.createdAt >= (v as any).gte;
       if (k === 'needs') return JSON.stringify(row.needs) === JSON.stringify((v as any).equals);
+      if (v && typeof v === 'object' && 'not' in (v as any)) return row[k] !== (v as any).not;
       return row[k] === v;
     });
   const p: any = {
@@ -43,6 +45,9 @@ import { prisma } from '@/lib/prisma';
 import { POST } from '@/app/api/pilot/request/route';
 import { mintPilotRenderToken } from '@/lib/pilot/render-token';
 import { PILOT_WEEKLY_CAP } from '@/lib/pilot/create-request';
+import { NOT_UNCONFIRMED, PILOT_MAX_UNCONFIRMED_PER_ACCOUNT } from '@/lib/pilot/unconfirmed';
+import { GET as adminQueue } from '@/app/api/admin/concierge/route';
+import { PATCH as adminPatch } from '@/app/api/admin/concierge/[id]/route';
 import { createFacilityResponsesForShortlist } from '@/lib/concierge/facility-response-engine';
 import { SUPPRESSED_TEST } from '@/lib/concierge/test-orders';
 
@@ -59,7 +64,7 @@ const body = (extra: Record<string, unknown> = {}) => ({
 const post = (b: unknown, ip = `198.51.100.${++ipSeq}`) =>
   POST(new NextRequest('http://localhost/api/pilot/request', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: typeof b === 'string' ? b : JSON.stringify(b) }));
 const seedSearches = (n: number, extra: Row = {}) => {
-  for (let i = 0; i < n; i++) db.searches.push({ id: `seed${i}`, userId: 'other', source: 'pilot_form', isTest: false, createdAt: new Date(), needs: [], ...extra });
+  for (let i = 0; i < n; i++) db.searches.push({ id: `seed${i}`, userId: 'other', source: 'pilot_form', isTest: false, conciergeStatus: 'SUBMITTED', createdAt: new Date(), needs: [], ...extra });
 };
 
 beforeEach(() => {
@@ -168,8 +173,8 @@ describe('the answer does not reveal whether an email has an account', () => {
     expect(operator).toEqual(fresh);
     expect(closed).toEqual(fresh);
 
-    // Existing planner: request filed under their account, their record untouched. Others: nothing filed.
-    expect(db.searches.map((s) => s.userId)).toEqual([expect.stringMatching(/^u/), 'dp-1']);
+    // Existing planner: filed under their account as UNCONFIRMED, their record untouched. Others: nothing filed.
+    expect(db.searches.map((s) => [s.userId, s.conciergeStatus])).toEqual([[expect.stringMatching(/^u/), 'SUBMITTED'], ['dp-1', 'UNCONFIRMED']]);
     expect(p.user.create).toHaveBeenCalledTimes(1);
   });
 
@@ -188,6 +193,85 @@ describe('the answer does not reveal whether an email has an account', () => {
     db.searches[0].createdAt = new Date(Date.now() - 25 * 60 * 60 * 1000);
     await post(body());
     expect(db.searches).toHaveLength(2);
+  });
+});
+
+describe('an existing planner\'s email without sign-in is filed as UNCONFIRMED', () => {
+  let plannerEmail = '';
+  beforeEach(() => { plannerEmail = `existing${emailSeq}@hospital.example`; db.users.push({ id: 'dp-1', email: plannerEmail, role: 'DISCHARGE_PLANNER', status: 'ACTIVE' }); });
+  const asPlanner = (extra: Record<string, unknown> = {}) => post(body({ email: plannerEmail, ...extra }));
+
+  it('status UNCONFIRMED, no submitted time, event records it, no patient field', async () => {
+    expect((await asPlanner()).status).toBe(200);
+    const s = db.searches[0];
+    expect(s).toMatchObject({ userId: 'dp-1', source: 'pilot_form', conciergeStatus: 'UNCONFIRMED', conciergeSubmittedAt: null });
+    expect(s).not.toHaveProperty('patientInfo');
+    expect(db.events[0].newValue.status).toBe('UNCONFIRMED');
+    expect(p.user.create).not.toHaveBeenCalled();
+  });
+
+  it('does not take a weekly slot: after it, five new planners are still accepted and the sixth is refused', async () => {
+    await asPlanner();
+    for (let i = 0; i < PILOT_WEEKLY_CAP; i++) expect((await post(body({ email: `new${i}@hospital.example` }))).status).toBe(200);
+    expect((await post(body({ email: 'new9@hospital.example' }))).status).toBe(409);
+    expect(db.searches.filter((s) => s.conciergeStatus === 'SUBMITTED')).toHaveLength(PILOT_WEEKLY_CAP);
+  });
+
+  it('is accepted (still unconfirmed) when the week is already full, with the same answer', async () => {
+    seedSearches(PILOT_WEEKLY_CAP);
+    const res = await asPlanner();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(db.searches.at(-1)).toMatchObject({ userId: 'dp-1', conciergeStatus: 'UNCONFIRMED' });
+  });
+
+  it('a second request from an email whose account was just created by the form is also unconfirmed', async () => {
+    await post(body());
+    await post(body({ region: 'LAKE_COUNTY' }));
+    expect(db.searches.map((s) => s.conciergeStatus)).toEqual(['SUBMITTED', 'UNCONFIRMED']);
+  });
+
+  it(`keeps at most ${PILOT_MAX_UNCONFIRMED_PER_ACCOUNT} unconfirmed requests per account in 7 days; more get the normal answer and file nothing`, async () => {
+    for (let i = 0; i < PILOT_MAX_UNCONFIRMED_PER_ACCOUNT; i++) db.searches.push({ id: `unc${i}`, userId: 'dp-1', source: 'pilot_form', isTest: false, conciergeStatus: 'UNCONFIRMED', createdAt: new Date(), needs: [], region: 'MEDINA_COUNTY' });
+    const res = await asPlanner();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(db.searches).toHaveLength(PILOT_MAX_UNCONFIRMED_PER_ACCOUNT);
+  });
+});
+
+describe('an UNCONFIRMED request is not actionable or listed', () => {
+  it('the admin queue leaves it out by default', async () => {
+    const { requireRole } = jest.requireMock('@/lib/auth-utils');
+    requireRole.mockResolvedValue({ id: 'admin-1', role: 'ADMIN' });
+    p.placementSearch.findMany = jest.fn(async () => []);
+    await adminQueue(new NextRequest('http://localhost/api/admin/concierge'));
+    expect(p.placementSearch.findMany.mock.calls[0][0].where).toEqual({ isConcierge: true, NOT: { conciergeStatus: { in: ['PENDING_PAYMENT', 'UNCONFIRMED'] } } });
+  });
+
+  it.each([{ action: 'matching' }, { action: 'suggest' }, { action: 'respond', curatedHomes: [{ homeId: 'h1' }], notifyHomeIds: ['h1'] }, { action: 'admitted', homeId: 'h1' }, { action: 'set_test', isTest: false }])(
+    'admin action %j is refused with 409 and changes nothing',
+    async (action) => {
+      const { requireRole } = jest.requireMock('@/lib/auth-utils');
+      requireRole.mockResolvedValue({ id: 'admin-1', role: 'ADMIN' });
+      p.placementSearch.findUnique = jest.fn(async () => ({ id: 's1', isConcierge: true, isTest: false, userId: 'dp-1', conciergeStatus: 'UNCONFIRMED', source: 'pilot_form', user: { email: 'planner@hospital.example' } }));
+      p.placementSearch.update = jest.fn();
+      p.assistedLivingHome = { findMany: jest.fn() };
+      const res = await adminPatch(new NextRequest('http://localhost/api/admin/concierge/s1', { method: 'PATCH', body: JSON.stringify(action) }), { params: { id: 's1' } });
+      expect(res.status).toBe(409);
+      expect((await res.json()).code).toBe('REQUEST_UNCONFIRMED');
+      expect(p.placementSearch.update).not.toHaveBeenCalled();
+      expect(p.assistedLivingHome.findMany).not.toHaveBeenCalled();
+    },
+  );
+
+  it('planner lists, history, dashboard, analytics and metrics all exclude it', () => {
+    const fs = require('fs');
+    for (const f of [
+      'src/app/api/discharge-planner/concierge/route.ts', 'src/app/api/discharge-planner/history/route.ts',
+      'src/app/api/discharge-planner/dashboard/route.ts', 'src/app/api/discharge-planner/analytics/route.ts', 'src/lib/concierge/metrics-engine.ts',
+    ]) expect(fs.readFileSync(f, 'utf8')).toMatch(/AND: \[NOT_UNCONFIRMED\]/);
+    expect(NOT_UNCONFIRMED).toEqual({ OR: [{ conciergeStatus: null }, { conciergeStatus: { not: 'UNCONFIRMED' } }] });
   });
 });
 

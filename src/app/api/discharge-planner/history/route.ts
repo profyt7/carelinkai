@@ -5,6 +5,7 @@
 
 export const dynamic = "force-dynamic";
 
+import { NOT_UNCONFIRMED } from '@/lib/pilot/unconfirmed';
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole, phiStepUpResponse } from "@/lib/auth-utils";
@@ -27,6 +28,7 @@ export async function GET(request: NextRequest) {
     // Build where clause
     const where: any = {
       userId: user.id,
+      AND: [NOT_UNCONFIRMED], // unconfirmed pilot requests stay hidden until confirmed
     };
 
     if (status && ["SEARCHING", "COMPLETED", "CANCELLED"].includes(status)) {
