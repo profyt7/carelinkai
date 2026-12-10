@@ -47,6 +47,8 @@ export const PUBLIC_PAGE_PREFIXES: readonly string[] = [
   '/concierge',
   // The published phone line + hours (OL-167d).
   '/contact',
+  // Planner pilot request form (noindex, paused by default; not in the sitemap).
+  '/request',
 ];
 
 /**
@@ -91,6 +93,7 @@ export const KNOWN_APP_SEGMENTS: readonly string[] = [
   'provider',
   'quote',
   'reports',
+  'request',
   'rides',
   'search',
   'settings',
