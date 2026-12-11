@@ -98,6 +98,7 @@ export const KNOWN_APP_SEGMENTS: readonly string[] = [
   'search',
   'settings',
   'shifts',
+  'staff',
   'terms',
   'timesheets',
 ];

@@ -13,7 +13,8 @@ export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { requireRole } from '@/lib/auth-utils';
-import { UserRole } from '@prisma/client';
+import { createAuditLog } from '@/lib/audit';
+import { AuditAction, UserRole } from '@prisma/client';
 import type { PriceSource } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { pricingView, computeFamilyAvg, setHomePricing } from '@/lib/pricing/pricing';
@@ -71,10 +72,21 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
 
   // Verify a pending family quote report.
   if (body['action'] === 'verify' && body['reportId']) {
-    await prisma.facilityQuoteReport.updateMany({
+    const verified = await prisma.facilityQuoteReport.updateMany({
       where: { id: String(body['reportId']), homeId: params.id },
       data: { verified: true },
     });
+    // OL-273: who verified the family quote (ids only).
+    if (verified.count > 0) {
+      await createAuditLog({
+        userId: admin.id,
+        action: AuditAction.UPDATE,
+        resourceType: 'FacilityQuoteReport',
+        resourceId: String(body['reportId']),
+        description: 'Family quote report verified by admin',
+        metadata: { homeId: params.id },
+      });
+    }
     const family = await computeFamilyAvg(params.id);
     const h = await prisma.assistedLivingHome.findUnique({ where: { id: params.id }, select: { startingPriceMonthly: true, priceRangeLow: true, priceRangeHigh: true, priceSource: true, priceUpdatedAt: true, priceMin: true, priceMax: true } });
     return NextResponse.json({ ok: true, view: h ? pricingView(h, family) : null, familyAvg: family });

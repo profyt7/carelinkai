@@ -59,7 +59,7 @@ export async function PUT(request: NextRequest) {
   const home = await ownedHome(session!.user!.email!, homeId);
   if (!home) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   try {
-    const contact = await upsertAvailabilityContact({ homeId, name, email, mobile, preferredChannel, optedIn, source: 'operator_portal' });
+    const contact = await upsertAvailabilityContact({ homeId, name, email, mobile, preferredChannel, optedIn, source: 'operator_portal', actor: { userId: (session!.user as any).id ?? null, role: String((session!.user as any).role ?? '') || null } });
     return NextResponse.json({ ok: true, contact });
   } catch (e) {
     reportPingError(e, { route: 'operator/availability-contact' });

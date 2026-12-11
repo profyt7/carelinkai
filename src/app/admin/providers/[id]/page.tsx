@@ -81,7 +81,7 @@ export default function AdminProviderDetailPage() {
       return;
     }
     const role = session?.user?.role as UserRole | undefined;
-    const ok = role === UserRole.ADMIN || role === UserRole.STAFF;
+    const ok = role === UserRole.ADMIN;
     setIsAuthorized(ok);
     if (!ok) router.push("/dashboard");
   }, [session, status, router]);

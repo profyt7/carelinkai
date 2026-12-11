@@ -133,6 +133,8 @@ export default function OnboardingModal() {
     // OPERATOR role uses the dedicated wizard — suppress this modal entirely
     // so it doesn't conflict with AcceptanceGate's onboarding redirect
     if (userRole === 'OPERATOR') return;
+    // STAFF is allowlist-only: the family / caregiver tour does not apply.
+    if (userRole === 'STAFF') return;
 
     // Check if onboarding has been completed
     const completed = localStorage.getItem(`${ONBOARDING_KEY}_${userRole}`);

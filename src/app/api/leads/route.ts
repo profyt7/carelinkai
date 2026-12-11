@@ -66,8 +66,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 2. Role-based access control (FAMILY and OPERATOR/ADMIN/STAFF can submit requests)
-    const allowedRoles = ["FAMILY", "OPERATOR", "ADMIN", "STAFF"];
+    // 2. Role-based access control (FAMILY and OPERATOR/ADMIN can submit requests)
+    const allowedRoles = ["FAMILY", "OPERATOR", "ADMIN"];
     if (!allowedRoles.includes(session.user.role as string)) {
       return NextResponse.json(
         { error: "Only family members and operators can submit care requests." },

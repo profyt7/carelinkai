@@ -21,8 +21,12 @@ const read = (p: string) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 beforeEach(() => operatorFindUnique.mockReset());
 
 describe('dashboardScope', () => {
-  it('ADMIN/STAFF → unrestricted', async () => {
+  it('ADMIN → unrestricted', async () => {
     expect(await dashboardScope({ id: 'a', role: 'ADMIN' })).toMatchObject({ resident: {}, inquiry: {} });
+  });
+  it('STAFF → nothing (allowlist-only role, planner pilot 3a)', async () => {
+    scope = { role: 'STAFF', homeIds: [], residentIds: [], operatorIds: [] };
+    expect(await dashboardScope({ id: 's', role: 'STAFF' })).toMatchObject({ resident: NONE, inquiry: NONE, incident: NONE, assess: NONE, home: NONE, cert: NONE, caregiver: NONE });
   });
   it('OPERATOR → own homes; missing operator record → 404', async () => {
     operatorFindUnique.mockResolvedValue({ id: 'op1' });
@@ -62,10 +66,15 @@ describe('dashboardScope', () => {
 });
 
 describe('resolveReportHomeIds', () => {
-  it('ADMIN/STAFF: as requested (empty = all homes)', async () => {
+  it('ADMIN: as requested (empty = all homes)', async () => {
     scope = { role: 'ADMIN', homeIds: 'ALL' };
     expect(await resolveReportHomeIds('a', [])).toEqual({ homeIds: [] });
     expect(await resolveReportHomeIds('a', ['h9'])).toEqual({ homeIds: ['h9'] });
+  });
+  it('STAFF: 403', async () => {
+    scope = { role: 'STAFF', homeIds: [], residentIds: [], operatorIds: [] };
+    expect(((await resolveReportHomeIds('s', [])) as Response).status).toBe(403);
+    expect(((await resolveReportHomeIds('s', ['h9'])) as Response).status).toBe(403);
   });
   it('OPERATOR: empty → own homes (never all); a foreign home → 403', async () => {
     scope = { role: 'OPERATOR', homeIds: ['h1', 'h2'] };
@@ -91,7 +100,7 @@ describe('source guards', () => {
     expect(src).not.toMatch(/operatorId \? .* : \{\}/);
   });
   it('/api/operator/dashboard refuses non-operator, non-admin roles', () => {
-    expect(read('src/app/api/operator/dashboard/route.ts')).toMatch(/user\.role !== UserRole\.OPERATOR && user\.role !== UserRole\.ADMIN && user\.role !== UserRole\.STAFF[\s\S]{0,80}status: 403/);
+    expect(read('src/app/api/operator/dashboard/route.ts')).toMatch(/user\.role !== UserRole\.OPERATOR && user\.role !== UserRole\.ADMIN\) \{[\s\S]{0,80}status: 403/);
   });
   it('report generate + download resolve homeIds through the scope; download checks the creator', () => {
     const gen = read('src/app/api/reports/generate/route.ts');

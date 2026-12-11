@@ -31,8 +31,8 @@ export function canSubmitInquiry(
     };
   }
 
-  // Case 2: Wrong role — FAMILY, OPERATOR, ADMIN, and STAFF can all submit inquiries/requests
-  const allowedRoles = ["FAMILY", "OPERATOR", "ADMIN", "STAFF"];
+  // Case 2: Wrong role — FAMILY, OPERATOR and ADMIN can submit inquiries/requests (STAFF is allowlist-only)
+  const allowedRoles = ["FAMILY", "OPERATOR", "ADMIN"];
   if (!allowedRoles.includes(session.user.role as string)) {
     return {
       canSubmit: false,

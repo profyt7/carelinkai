@@ -17,12 +17,13 @@ import { requireRole } from '@/lib/auth-utils';
 import { adminPingRows, callListCsv, resolvePingByAdmin, upsertAvailabilityContact, reportPingError } from '@/lib/availability/ping-engine';
 import { normalizeCount } from '@/lib/availability/availability';
 
-async function admin(): Promise<boolean> {
+/** The signed-in admin as an event actor (OL-273), or null when the caller is not an admin. */
+async function admin(): Promise<{ userId: string; role: string } | null> {
   try {
-    await requireRole([UserRole.ADMIN]);
-    return true;
+    const u = (await requireRole([UserRole.ADMIN])) as { id: string; role: string };
+    return { userId: u.id, role: u.role };
   } catch {
-    return false;
+    return null;
   }
 }
 const forbidden = () => NextResponse.json({ error: 'Forbidden' }, { status: 403 });
@@ -62,7 +63,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  if (!(await admin())) return forbidden();
+  const actor = await admin();
+  if (!actor) return forbidden();
   let body: Record<string, unknown>;
   try {
     body = await request.json();
@@ -79,7 +81,7 @@ export async function POST(request: NextRequest) {
   if (!homeId || name.length < 2) return NextResponse.json({ error: 'homeId and name required' }, { status: 400 });
   if (!email && !mobile) return NextResponse.json({ error: 'An email or a mobile number is required' }, { status: 400 });
   try {
-    const contact = await upsertAvailabilityContact({ homeId, name, email, mobile, preferredChannel, optedIn, source });
+    const contact = await upsertAvailabilityContact({ homeId, name, email, mobile, preferredChannel, optedIn, source, actor });
     return NextResponse.json({ ok: true, contact });
   } catch (e) {
     reportPingError(e, { route: 'admin/availability-pings POST' });
@@ -88,7 +90,8 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  if (!(await admin())) return forbidden();
+  const actor = await admin();
+  if (!actor) return forbidden();
   let body: { pingId?: unknown; count?: unknown };
   try {
     body = await request.json();
@@ -99,7 +102,7 @@ export async function PATCH(request: NextRequest) {
   const count = normalizeCount(body.count);
   if (!pingId || count === null) return NextResponse.json({ error: 'pingId and a count are required' }, { status: 400 });
   try {
-    const view = await resolvePingByAdmin({ pingId, count });
+    const view = await resolvePingByAdmin({ pingId, count, actor });
     if (!view) return NextResponse.json({ error: 'Ping not found' }, { status: 404 });
     return NextResponse.json({ ok: true, view });
   } catch (e) {

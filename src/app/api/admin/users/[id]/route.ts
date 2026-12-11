@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { Prisma } from '@prisma/client';
+import { AuditAction, Prisma, UserRole } from '@prisma/client';
+import { createAuditLog } from '@/lib/audit';
 import { deleteFromCloudinary } from '@/lib/cloudinary';
 
 export const dynamic = 'force-dynamic';
@@ -52,6 +53,13 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     const body = await request.json();
     const { role, status, firstName, lastName } = body;
 
+    if (role !== undefined && role !== null && role !== '' && !Object.values(UserRole).includes(role)) {
+      return NextResponse.json({ error: 'Unknown role' }, { status: 400 });
+    }
+    const before = await prisma.user.findUnique({ where: { id: params.id }, select: { role: true } });
+    if (!before) return NextResponse.json({ error: 'User not found' }, { status: 404 });
+    const roleChanged = Boolean(role) && role !== before.role;
+
     const user = await prisma.user.update({
       where: { id: params.id },
       data: {
@@ -59,8 +67,24 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
         ...(status && { status }),
         ...(firstName !== undefined && { firstName }),
         ...(lastName !== undefined && { lastName }),
+        // A role change ends the user's sessions: their old token still carries the old role.
+        ...(roleChanged && { sessionVersion: { increment: 1 } }),
       },
+      // Never send the password hash or 2FA secret back (this used to return the whole row).
+      select: { id: true, email: true, firstName: true, lastName: true, role: true, status: true, createdAt: true, lastLoginAt: true, emailVerified: true },
     });
+
+    // Every role change is written to the audit log with who made it (ids and roles only).
+    if (roleChanged) {
+      await createAuditLog({
+        userId: session.user.id,
+        action: AuditAction.UPDATE,
+        resourceType: 'User',
+        resourceId: params.id,
+        description: `User role changed from ${before.role} to ${role} by admin`,
+        metadata: { field: 'role', from: before.role, to: role },
+      });
+    }
 
     return NextResponse.json(user);
   } catch (error) {

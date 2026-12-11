@@ -1,7 +1,7 @@
 /**
  * Admin availability controls (OL-110). ADMIN-only.
  *
- * GET  → current availability view + the email magic-link (for Anita to send).
+ * GET  → current availability view + the email magic-link (for an admin to send).
  * POST → set contactMobile / availabilityOptIn, and/or log a CONCIERGE / VOICE /
  *        OPERATOR availability confirmation (count + source, stamped now).
  *
@@ -12,7 +12,8 @@ export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { requireRole } from '@/lib/auth-utils';
-import { UserRole } from '@prisma/client';
+import { createAuditLog } from '@/lib/audit';
+import { AuditAction, UserRole } from '@prisma/client';
 import type { AvailabilitySource } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { availabilityView, updateAvailability, normalizeCount, toE164 } from '@/lib/availability/availability';
@@ -46,8 +47,9 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
 }
 
 export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+  let admin: { id: string; role: UserRole };
   try {
-    await requireRole([UserRole.ADMIN]);
+    admin = (await requireRole([UserRole.ADMIN])) as { id: string; role: UserRole };
   } catch {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
@@ -62,7 +64,18 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
     data.contactMobile = body['contactMobile'] ? toE164(String(body['contactMobile'])) : null;
   }
   if ('availabilityOptIn' in body) data.availabilityOptIn = !!body['availabilityOptIn'];
-  if (Object.keys(data).length) await prisma.assistedLivingHome.update({ where: { id: params.id }, data });
+  if (Object.keys(data).length) {
+    await prisma.assistedLivingHome.update({ where: { id: params.id }, data });
+    // OL-273: who changed the availability contact / consent. Field names only, never the number.
+    await createAuditLog({
+      userId: admin.id,
+      action: AuditAction.UPDATE,
+      resourceType: 'AssistedLivingHome',
+      resourceId: params.id,
+      description: 'Availability contact settings changed by admin',
+      metadata: { changed: Object.keys(data) },
+    });
+  }
 
   // 2) Log a concierge / voice / operator availability confirmation.
   let view = null;
@@ -72,7 +85,8 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
       return NextResponse.json({ error: 'source must be CONCIERGE, VOICE, or OPERATOR' }, { status: 400 });
     }
     const count = body['count'] == null ? null : normalizeCount(body['count']);
-    view = await updateAvailability({ homeId: params.id, count, source });
+    // OL-273: the confirmation is attributed to the admin who logged it.
+    view = await updateAvailability({ homeId: params.id, count, source, actor: { userId: admin.id, role: admin.role } });
   }
 
   return NextResponse.json({ ok: true, view, magicLink: magicLink(params.id) });

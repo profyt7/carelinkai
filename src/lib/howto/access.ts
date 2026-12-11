@@ -32,9 +32,9 @@ const ROLE_AUDIENCE: Record<string, HowToAudience[]> = {
   DISCHARGE_PLANNER: ['discharge-planner'],
   // Affiliate content is deferred — affiliates see only shared + family.
   AFFILIATE: [],
-  // Admin/Staff can see all role guides for support purposes.
+  // Admin can see all role guides for support purposes. STAFF sees only the shared guides.
   ADMIN: ['operator', 'caregiver', 'provider', 'discharge-planner'],
-  STAFF: ['operator', 'caregiver', 'provider', 'discharge-planner'],
+  STAFF: [],
 };
 
 /** The set of audiences a viewer is allowed to see. */
