@@ -64,8 +64,8 @@ const run = async (r: NextRequest) => (await import('@/middleware')).default(r a
 const passes = (r: Response | undefined) => !r || r.headers.get('x-middleware-next') === '1';
 
 describe('the allowlist itself', () => {
-  it('is exactly sign-in / 2FA and the staff page', () => {
-    expect([...STAFF_ALLOWED_API_PREFIXES]).toEqual(['/api/auth']);
+  it('is exactly sign-in / 2FA, the staff pages and the pilot queue API', () => {
+    expect([...STAFF_ALLOWED_API_PREFIXES]).toEqual(['/api/auth', '/api/staff/pilot']);
     expect([...STAFF_ALLOWED_PAGE_PREFIXES]).toEqual(['/auth', '/staff']);
     expect(STAFF_HOME_PATH).toBe('/staff');
   });
@@ -107,7 +107,7 @@ describe('middleware: a STAFF session (2FA enrolled)', () => {
   });
 
   it('allowlisted APIs pass', async () => {
-    for (const p of ['/api/auth/session', '/api/auth/setup-2fa', '/api/auth/signout']) expect({ p, ok: passes(await run(await req(p, STAFF))) }).toEqual({ p, ok: true });
+    for (const p of ['/api/auth/session', '/api/auth/setup-2fa', '/api/auth/signout', '/api/staff/pilot', '/api/staff/pilot/s1', '/api/staff/pilot/homes']) expect({ p, ok: passes(await run(await req(p, STAFF))) }).toEqual({ p, ok: true });
   });
 
   it('every signed-in page on disk outside the allowlist redirects to /staff', async () => {
@@ -125,7 +125,7 @@ describe('middleware: a STAFF session (2FA enrolled)', () => {
   });
 
   it('the staff page, the auth pages and public pages pass', async () => {
-    for (const p of ['/staff', '/auth/login', '/auth/setup-2fa', '/auth/logout', '/', '/cleveland', '/request']) {
+    for (const p of ['/staff', '/staff/pilot', '/staff/pilot/s1', '/auth/login', '/auth/setup-2fa', '/auth/logout', '/', '/cleveland', '/request']) {
       expect({ p, ok: passes(await run(await req(p, STAFF))) }).toEqual({ p, ok: true });
     }
   });
@@ -166,7 +166,7 @@ describe('other roles are not affected by the STAFF gate', () => {
 describe('defence in depth: STAFF holds nothing outside the allowlist', () => {
   it('no permissions, a one-page menu, shared how-to guides only', () => {
     expect(ROLE_PERMISSIONS.STAFF).toEqual([]);
-    expect(flattenNav(getNavForRole('STAFF')).map((i) => i.href)).toEqual(['/staff']);
+    expect(flattenNav(getNavForRole('STAFF')).map((i) => i.href)).toEqual(['/staff', '/staff/pilot']);
     expect([...visibleAudiences('STAFF')].sort()).toEqual(['family', 'getting-started']);
   });
 
@@ -178,6 +178,7 @@ describe('defence in depth: STAFF holds nothing outside the allowlist', () => {
         if (e.isDirectory()) { scan(full); continue; }
         if (!/\.tsx?$/.test(e.name)) continue;
         if (full.endsWith(path.join('auth', 'staff-access.ts'))) continue; // the gate itself
+        if (full.endsWith(path.join('pilot', 'staff-auth.ts'))) continue; // the pilot queue's STAFF + ADMIN guard
         const src = fs.readFileSync(full, 'utf8');
         // A role comparison or role list that names STAFF next to another role = a grant.
         if (/(===|!==)\s*(UserRole\.STAFF|["']STAFF["'])/.test(src) || /\[[^\]\n]*["']STAFF["'][^\]\n]*\]\.includes\(/.test(src)) offenders.push(path.relative(process.cwd(), full));

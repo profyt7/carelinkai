@@ -3037,3 +3037,15 @@
 - **Deployment impact:** none until merged. No migration, no env change. On merge, any existing STAFF account loses all access except `/staff` and sign-in.
 - **New risks/blockers:** merge is conditional on Chris's check of the STAFF accounts in production. OL-276 (cosmetic STAFF leftovers).
 - **Recommended next step:** Chris reports the production STAFF accounts, reviews and merges 3a; verify in production; then 3b on his go.
+
+### 2026-12-11 (later) — Planner pilot step 3a merged and verified; step 3b (STAFF pilot queue) PR open
+- **Objective:** merge and verify 3a; build 3b: a queue where the STAFF user reads pilot requests and drafts a shortlist, with no email, no availability recording and no contact details.
+- **Work completed:**
+  - #106 `c05cf5c` merged 12/11 on Chris's instruction. Production: footer SHA, health ok, all six workflows green; signed out, `/staff`, `/dashboard`, `/admin/users` go to login and `POST /api/pilot/request` is still 503. Chris confirmed 3a in production; 0 of 118 users were STAFF.
+  - 3b: `src/lib/pilot/staff-queue.ts`, `staff-auth.ts`; `/api/staff/pilot` (list), `/api/staff/pilot/[id]` (read, `matching`, `save_draft`), `/api/staff/pilot/homes` (directory search); `/staff/pilot` and `/staff/pilot/[id]` pages; allowlist entry; STAFF menu item; admin curate panel pre-fills from the draft; "Staff" in the `/admin/users` role filter; context files corrected for 3a.
+- **Files changed:** `src/lib/pilot/{staff-queue,staff-auth}.ts` (new), `src/app/api/staff/pilot/**` (new), `src/app/staff/pilot/**` (new), `src/app/staff/page.tsx`, `src/lib/auth/staff-access.ts`, `src/config/navigation/index.ts`, `src/app/admin/concierge/[id]/page.tsx`, `src/app/admin/users/page.tsx`, tests (`staff-pilot-queue` new; `staff-allowlist`, `navigation-role-parity`, `e2e/role-navigation.spec.ts` updated), `context/*`.
+- **Commands run:** `npx tsc --noEmit`, `npx next lint`, `npx jest --ci`, gitleaks, local Postgres + `next dev` + a real-browser run as STAFF, planner and admin test users.
+- **Tests/build status:** tsc and lint clean; full jest green locally. Local browser run (test rows only): a request with a patient field and an unconfirmed request both 404 (page and API); the API response held no email, phone, patient field or ZIP; a demo home was refused; saving a draft set the request to MATCHING, left `curatedHomes` null, created no facility response, wrote two history rows with role STAFF and an audit entry; the planner's API did not return the draft; the admin screen showed it pre-filled with the draft notice; no third-party request.
+- **Deployment impact:** none until merged. No migration, no env change. The public form stays paused, so the production queue is empty until step 4.
+- **New risks/blockers:** OL-277 (history source value). The role-change audit entry is still to be confirmed in production with an admin sign-in.
+- **Recommended next step:** Chris reviews and merges 3b; create the STAFF account (register, then role change by an admin) and confirm it lands on `/staff`; then step 4 (sign-in link + results page).
