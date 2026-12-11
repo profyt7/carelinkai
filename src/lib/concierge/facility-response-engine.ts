@@ -81,6 +81,8 @@ export async function createFacilityResponsesForShortlist(args: {
   searchId: string;
   homeIds: string[];
   now?: Date;
+  /** The admin who confirmed the homes (OL-273): recorded on every event this writes. */
+  actor?: EventActor | null;
 }): Promise<CreatedFacilityResponse[]> {
   const now = args.now ?? new Date();
   const search = await prisma.placementSearch.findUnique({
@@ -110,7 +112,7 @@ export async function createFacilityResponsesForShortlist(args: {
       await recordEvent(prisma, {
         entityType: 'PLACEMENT_SEARCH', entityId: search.id, eventType: 'facility.contact_suppressed', field: 'facilityResponse',
         oldValue: null, newValue: { homeId: home.id, reason: SUPPRESSED_TEST },
-        source: 'SYSTEM',
+        source: 'SYSTEM', actor: args.actor ?? null,
       });
       out.push({ responseId: '', homeId: home.id, status: 'PENDING', delivery: SUPPRESSED_TEST });
       continue;
@@ -121,7 +123,7 @@ export async function createFacilityResponsesForShortlist(args: {
       await recordEvent(prisma, {
         entityType: 'PLACEMENT_SEARCH', entityId: search.id, eventType: 'facility.contact_suppressed', field: 'facilityResponse',
         oldValue: null, newValue: { homeId: home.id, reason: SUPPRESSED_DEMO },
-        source: 'SYSTEM',
+        source: 'SYSTEM', actor: args.actor ?? null,
       });
       out.push({ responseId: '', homeId: home.id, status: 'PENDING', delivery: SUPPRESSED_DEMO });
       continue;
@@ -164,7 +166,7 @@ export async function createFacilityResponsesForShortlist(args: {
         entityType: 'FACILITY_RESPONSE', entityId: row.id, eventType: 'status.changed', field: 'status',
         oldValue: { status: row.status, homeId: row.homeId, searchId: row.searchId },
         newValue: { status, delivery, homeId: row.homeId, searchId: row.searchId, careLevel: summary.careLevel, payerLane: summary.feeLane },
-        source: 'ADMIN',
+        source: 'ADMIN', actor: args.actor ?? null,
       });
       return tx.facilityResponse.update({
       where: { id: row.id },

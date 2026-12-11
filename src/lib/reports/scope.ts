@@ -3,7 +3,7 @@
  * generateReport() treats an empty homeIds list as "all homes", and the routes passed the caller's list through
  * unvalidated — so any role with reports/analytics permission (OPERATOR, STAFF, AFFILIATE, PROVIDER,
  * DISCHARGE_PLANNER) could export platform-wide resident and incident reports.
- *   ADMIN / STAFF → as requested (empty = all homes)
+ *   ADMIN → as requested (empty = all homes)
  *   OPERATOR      → requested ⊆ own homes (403 otherwise); empty → all own homes (never "all homes")
  *   anyone else   → 403
  */

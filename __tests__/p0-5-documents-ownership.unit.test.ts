@@ -40,9 +40,13 @@ beforeEach(() => {
 });
 
 describe('documentScopeWhere', () => {
-  it('ADMIN/STAFF → unrestricted', async () => {
+  it('ADMIN → unrestricted', async () => {
     scope = { role: 'ADMIN', homeIds: 'ALL' };
     expect(await documentScopeWhere('a')).toBeNull();
+  });
+  it('STAFF → own uploads only (allowlist-only role, planner pilot 3a)', async () => {
+    scope = { role: 'STAFF', homeIds: [], residentIds: [], operatorIds: [] };
+    expect(await documentScopeWhere('s')).toEqual({ OR: [{ uploadedById: 's' }] });
   });
   it('OPERATOR → own uploads + residents/inquiries in their homes', async () => {
     scope = { role: 'OPERATOR', homeIds: ['h1'] };

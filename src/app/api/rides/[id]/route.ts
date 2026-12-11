@@ -27,7 +27,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   if (role === "FAMILY") {
     const family = await prisma.family.findUnique({ where: { userId: session.user.id }, select: { id: true } });
     if (!family || family.id !== ride.familyId) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  } else if (role === "OPERATOR" || role === "STAFF") {
+  } else if (role === "OPERATOR") {
     const operator = await prisma.operator.findUnique({ where: { userId: session.user.id }, select: { id: true } });
     if (!operator || operator.id !== ride.operatorId) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   } else if (role === "PROVIDER") {
@@ -65,7 +65,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     const family = await prisma.family.findUnique({ where: { userId: session.user.id }, select: { id: true } });
     if (!family || family.id !== ride.familyId) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     canceledBy = "FAMILY";
-  } else if (role === "OPERATOR" || role === "STAFF") {
+  } else if (role === "OPERATOR") {
     const operator = await prisma.operator.findUnique({ where: { userId: session.user.id }, select: { id: true } });
     if (!operator || operator.id !== ride.operatorId) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     canceledBy = "OPERATOR";

@@ -172,17 +172,17 @@ export function useIsFamily(): boolean {
 }
 
 /**
- * Hook to check if user can manage operators (admin or staff only)
+ * Hook to check if user can manage operators (admin only)
  */
 export function useCanManageOperators(): boolean {
-  return useHasAnyRole(["ADMIN", "STAFF"]);
+  return useHasAnyRole(["ADMIN"]);
 }
 
 /**
  * Hook to check if user can view system-wide data
  */
 export function useCanViewSystemWide(): boolean {
-  return useHasAnyRole(["ADMIN", "STAFF"]);
+  return useHasAnyRole(["ADMIN"]);
 }
 
 /**

@@ -27,8 +27,8 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: 'Report not found' }, { status: 404 });
     }
 
-    // P0-6: only the report's creator (or ADMIN/STAFF) may re-run it, and only over homes the caller may see now.
-    if (report.generatedBy !== user.id && user.role !== 'ADMIN' && user.role !== 'STAFF') {
+    // P0-6: only the report's creator (or ADMIN) may re-run it, and only over homes the caller may see now.
+    if (report.generatedBy !== user.id && user.role !== 'ADMIN') {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
     const config = report.config as any;

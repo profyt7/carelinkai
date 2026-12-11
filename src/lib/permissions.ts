@@ -268,20 +268,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     PERMISSIONS.TOURS_RESCHEDULE,
   ],
   
-  // STAFF: Similar to OPERATOR but may have different scope
-  STAFF: [
-    PERMISSIONS.RESIDENTS_VIEW,
-    PERMISSIONS.ASSESSMENTS_VIEW,
-    PERMISSIONS.ASSESSMENTS_CREATE,
-    PERMISSIONS.INCIDENTS_VIEW,
-    PERMISSIONS.INCIDENTS_CREATE,
-    PERMISSIONS.COMPLIANCE_VIEW,
-    PERMISSIONS.FAMILY_CONTACTS_VIEW,
-    PERMISSIONS.HOMES_VIEW,
-    PERMISSIONS.CAREGIVERS_VIEW,
-    PERMISSIONS.INQUIRIES_VIEW,
-    PERMISSIONS.REPORTS_VIEW,
-  ],
+  // STAFF: no permissions. Access is an explicit allowlist (src/lib/auth/staff-access.ts).
+  STAFF: [],
   
   // AFFILIATE: Limited access for referral partners
   AFFILIATE: [

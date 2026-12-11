@@ -148,11 +148,8 @@ export async function POST(req: NextRequest) {
         );
       }
       
-      // Only admins and staff can send bulk emails
-      if (
-        session.user.role !== UserRole.ADMIN && 
-        session.user.role !== UserRole.STAFF
-      ) {
+      // Only admins can send bulk emails
+      if (session.user.role !== UserRole.ADMIN) {
         return NextResponse.json(
           { error: 'Insufficient permissions for bulk email' },
           { status: 403 }

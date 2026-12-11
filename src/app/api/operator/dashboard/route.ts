@@ -34,9 +34,9 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // P0-6: operator dashboard is for operators (own homes) and ADMIN/STAFF (global). Every other role used to get
+    // P0-6: operator dashboard is for operators (own homes) and ADMIN (global; STAFF is allowlist-only). Every other role used to get
     // the empty homeFilter {} = platform-wide inquiries and residents.
-    if (user.role !== UserRole.OPERATOR && user.role !== UserRole.ADMIN && user.role !== UserRole.STAFF) {
+    if (user.role !== UserRole.OPERATOR && user.role !== UserRole.ADMIN) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 

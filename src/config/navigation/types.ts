@@ -37,4 +37,4 @@ export interface NavItem {
   capability?: OperatorCapability;
 }
 
-export type NavShell = 'family' | 'professional' | 'caregiver' | 'dischargePlanner' | 'provider' | 'affiliate';
+export type NavShell = 'family' | 'professional' | 'caregiver' | 'dischargePlanner' | 'provider' | 'affiliate' | 'staff';

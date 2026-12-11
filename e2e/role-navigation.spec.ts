@@ -3,7 +3,7 @@ import { PrismaClient, UserRole, UserStatus } from '@prisma/client';
 import { flattenNav, getMobileTabIds, getNavForRole, type NavItem } from '../src/config/navigation';
 
 /**
- * OL-206 — per-role navigation on the real app shell. For each of the 8 roles:
+ * OL-206 — per-role navigation on the real app shell. For each role with a shell (STAFF has none):
  * sign in, open /dashboard, and check the sidebar tone, the top-level labels,
  * that every destination the role has (context/NAV_ROUTE_MAPPING.md, enforced
  * by __tests__/navigation-role-parity.unit.test.ts) is a link in the sidebar,
@@ -48,7 +48,6 @@ const CASES: RoleCase[] = [
     seed: devUpsert('upsert-family'),
   },
   { role: 'OPERATOR', tone: 'navy', labels: OPERATOR_LABELS, seed: devUpsert('upsert-operator', { companyName: 'Nav Ops', homes: [{ name: 'Nav Home', capacity: 4 }] }) },
-  { role: 'STAFF', tone: 'navy', labels: OPERATOR_LABELS.filter((l) => l !== 'Reports & Insights'), seed: dbUpsert(UserRole.STAFF) },
   { role: 'ADMIN', tone: 'navy', labels: [...OPERATOR_LABELS.slice(0, 8), 'Admin', ...OPERATOR_LABELS.slice(8)], seed: devUpsert('upsert-admin') },
   {
     role: 'CAREGIVER',
@@ -98,6 +97,26 @@ test.beforeEach(async ({ context }) => {
       }
     } catch {}
   });
+});
+
+// STAFF is allowlist-only (src/lib/auth/staff-access.ts): no app shell, no dashboard, no data APIs.
+test('STAFF: every other page goes to /staff and every other API is refused', async ({ page }) => {
+  test.setTimeout(480_000);
+  const email = 'ol206-e2e-staff@test.carelinkai.test';
+  await dbUpsert(UserRole.STAFF)(page, email);
+  const login = await page.request.post('/api/dev/login', { data: { email }, timeout: REQ_TIMEOUT });
+  expect(login.status()).toBe(200);
+
+  for (const path of ['/dashboard', '/admin/users', '/operator/residents', '/settings/profile']) {
+    await page.goto(path, { waitUntil: 'domcontentloaded', timeout: 180_000 });
+    await expect(page, path).toHaveURL(/\/staff$/, { timeout: 120_000 });
+  }
+  await expect(page.getByTestId('staff-home')).toBeVisible();
+
+  for (const api of ['/api/operator/dashboard', '/api/residents', '/api/admin/concierge', '/api/admin/users', '/api/paid-features']) {
+    const r = await page.request.get(api, { timeout: REQ_TIMEOUT });
+    expect({ api, status: r.status() }).toEqual({ api, status: 403 });
+  }
 });
 
 for (const c of CASES) {

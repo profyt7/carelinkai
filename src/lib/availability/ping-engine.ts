@@ -19,7 +19,7 @@
 import crypto from 'crypto';
 import type { AvailabilityPingChannel, AvailabilityPingOutcome, Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import { recordEvent } from '@/lib/events/record-event';
+import { recordEvent, type EventActor } from '@/lib/events/record-event';
 import { captureError } from '@/lib/sentry';
 import { sendAvailabilityPingEmail } from '@/lib/email';
 import { availabilityView, isAvailabilityFresh, toE164, updateAvailability } from '@/lib/availability/availability';
@@ -61,6 +61,8 @@ export type ContactInput = {
   optedIn: boolean;
   /** 'operator_portal' | 'admin_call' | 'reply' */
   source: string;
+  /** Signed-in person who made the change (OL-273). Absent for one-tap / reply paths. */
+  actor?: EventActor | null;
 };
 
 /** Contact-source string → History source + the optedInSource label stored in the event. */
@@ -115,6 +117,7 @@ export async function upsertAvailabilityContact(i: ContactInput, now: Date = new
         preferredChannel,
       },
       source: evt.source,
+      actor: i.actor ?? null,
       occurredAt: now,
     });
     return contact;
@@ -349,11 +352,11 @@ export async function applyInboundEmailReply(args: { fromEmail: string; text: st
 }
 
 /** Admin resolves an ADMIN_REVIEW (or any open) ping with a count they confirmed by hand. */
-export async function resolvePingByAdmin(args: { pingId: string; count: number; now?: Date }) {
+export async function resolvePingByAdmin(args: { pingId: string; count: number; now?: Date; actor?: EventActor | null }) {
   const now = args.now ?? new Date();
   const ping = await prisma.availabilityPing.findUnique({ where: { id: args.pingId }, select: { id: true, homeId: true } });
   if (!ping) return null;
-  const view = await updateAvailability({ homeId: ping.homeId, count: args.count, source: PING_SOURCE });
+  const view = await updateAvailability({ homeId: ping.homeId, count: args.count, source: PING_SOURCE, actor: args.actor ?? null });
   await prisma.availabilityPing.update({
     where: { id: ping.id },
     data: { outcome: 'UPDATED', parsedCount: args.count, repliedAt: now, replyVia: 'admin' },

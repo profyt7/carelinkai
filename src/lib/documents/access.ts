@@ -3,7 +3,7 @@
  * Before this, every route there checked only "signed in": any role could list, read, search, OCR, classify,
  * reclassify, review or validate any resident/inquiry document (incl. extracted text) and attach uploads to any
  * resident. Access is now derived from the caller's scope (getUserScope):
- *   ADMIN / STAFF  → all documents
+ *   ADMIN          → all documents (STAFF: only documents they uploaded, like "anyone else")
  *   OPERATOR       → documents they uploaded, or linked to a resident/inquiry in one of their homes
  *   CAREGIVER      → documents they uploaded, or linked to a resident in a home where they are employed
  *   FAMILY         → documents they uploaded, or linked to one of their residents or their family's inquiries
@@ -14,7 +14,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getUserScope } from '@/lib/auth-utils';
 
-/** `null` = unrestricted (ADMIN/STAFF). Otherwise AND this into every Document query. */
+/** `null` = unrestricted (ADMIN). Otherwise AND this into every Document query. */
 export async function documentScopeWhere(userId: string): Promise<Prisma.DocumentWhereInput | null> {
   const scope: any = await getUserScope(userId);
   if (scope.homeIds === 'ALL') return null;
@@ -73,7 +73,7 @@ export async function canAttachDocument(userId: string, target: { residentId?: s
   return true;
 }
 
-/** ADMIN/STAFF see aggregate stats for everyone; everyone else only their own uploads. */
+/** ADMIN sees aggregate stats for everyone; everyone else only their own uploads. */
 export async function isDocumentAdmin(userId: string): Promise<boolean> {
   const scope: any = await getUserScope(userId);
   return scope.homeIds === 'ALL';

@@ -4,6 +4,7 @@ import { withAuth } from 'next-auth/middleware';
 import { getToken } from 'next-auth/jwt';
 import { apiAllowedDuringTwoFactorSetup, isPhiApiPath, isPhiPagePath, TWO_FACTOR_SETUP_PATH, TWO_FACTOR_STEP_UP_CODE, twoFactorSetupUrl } from '@/lib/auth/two-factor-routes';
 import { baaAcceptanceResponseBody, operatorAcceptanceUrl } from '@/lib/auth/phi-agreement';
+import { isStaffAllowedApi, isStaffAllowedPage, isStaffRole, STAFF_FORBIDDEN_CODE, STAFF_HOME_PATH } from '@/lib/auth/staff-access';
 import { middlewareRateLimitFor, rateLimitExceeded } from '@/lib/edge-rate-limit';
 import { isKnownAppPath, isPublicPage } from '@/lib/routing/public-routes';
 import { isPageMethodAllowed, methodNotAllowedHeaders } from '@/lib/routing/page-methods';
@@ -124,6 +125,13 @@ export default async function middleware(req: NextRequest) {
           headers: { 'content-type': 'application/json' },
         });
       }
+      // STAFF: explicit allowlist only (src/lib/auth/staff-access.ts). Fail closed for every other API.
+      if (token && isStaffRole((token as any).role) && !isStaffAllowedApi(pathname)) {
+        return new NextResponse(JSON.stringify({ error: 'Forbidden', code: STAFF_FORBIDDEN_CODE }), {
+          status: 403,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
       if (token && (token as any).twoFactorStepUpRequired === true && isPhiApiPath(pathname)) {
         return new NextResponse(
           JSON.stringify({ error: TWO_FACTOR_STEP_UP_CODE, code: TWO_FACTOR_STEP_UP_CODE, setupUrl: TWO_FACTOR_SETUP_PATH }),
@@ -186,6 +194,17 @@ export default async function middleware(req: NextRequest) {
         const qsMock = urlObj?.searchParams?.get?.('mock')?.toString().trim().toLowerCase() || '';
         const qsOn = ['1','true','yes','on'].includes(qsMock);
         const qsOff = ['0','false','no','off'].includes(qsMock);
+
+        // STAFF: explicit page allowlist only (src/lib/auth/staff-access.ts). Checked before the mock and
+        // e2e switches below so nothing can route around it. Public pages stay public; a STAFF user who
+        // still has to enrol in 2FA is sent to setup by the check further down (/auth/* is allowlisted).
+        const staffTok = req?.nextauth?.token;
+        if (staffTok && isStaffRole(staffTok.role) && !isPublicPage(pathname) && !isStaffAllowedPage(pathname)) {
+          const to = req.nextUrl.clone();
+          to.pathname = STAFF_HOME_PATH;
+          to.search = '';
+          return applySecurityHeaders(req, NextResponse.redirect(to));
+        }
 
         // Runtime mock toggle: cookie takes precedence, then SHOW_SITE_MOCKS env only
         // NOTE: NEXT_PUBLIC_SHOW_MOCK_DASHBOARD is intentionally ignored to prevent accidental enablement

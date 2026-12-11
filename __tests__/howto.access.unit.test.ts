@@ -38,10 +38,10 @@ describe('visibleAudiences', () => {
     expect(operator.has('discharge-planner')).toBe(false);
   });
 
-  it('lets admin/staff see all role audiences', () => {
+  it('lets admin see all role audiences; STAFF sees shared guides only', () => {
     for (const a of ['operator', 'caregiver', 'provider', 'discharge-planner'] as const) {
       expect(visibleAudiences('ADMIN').has(a)).toBe(true);
-      expect(visibleAudiences('STAFF').has(a)).toBe(true);
+      expect(visibleAudiences('STAFF').has(a)).toBe(false);
     }
   });
 

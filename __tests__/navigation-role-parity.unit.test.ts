@@ -91,7 +91,8 @@ describe('OL-206 role navigation parity', () => {
 
   for (const o of COMBOS) {
     describe(`paid=${o.paid} marketplace=${o.marketplace}`, () => {
-      for (const role of NAV_ROLES) {
+      // STAFF no longer mirrors the old menu: it is allowlist-only (src/lib/auth/staff-access.ts), tested below.
+      for (const role of NAV_ROLES.filter((r) => r !== 'STAFF')) {
         it(`${role}: same {href, role} pairs as the old menu`, () => {
           const before = legacyPairs(role, o);
           const after = newPairs(role, o);
@@ -109,6 +110,13 @@ describe('OL-206 role navigation parity', () => {
       }
     });
   }
+
+  it('STAFF: the menu holds only the staff page, under every switch combination', () => {
+    for (const o of COMBOS) {
+      expect(flattenNav(getNavForRole('STAFF', navOpts(o))).map((i) => i.href)).toEqual(['/staff']);
+      expect(getMobileTabIds('STAFF', navOpts(o))).toEqual(['staff-home']);
+    }
+  });
 
   it('every visible group has children and ids are unique per role', () => {
     for (const role of NAV_ROLES) {

@@ -3,7 +3,7 @@
  * Before this, only OPERATOR was scoped; every other role (FAMILY, CAREGIVER, PROVIDER, DISCHARGE_PLANNER, …) got
  * the empty filter `{}` = the platform-wide view, incl. resident and family names in /activity. The family and
  * caregiver dashboards call /metrics and /alerts, so those roles get a real scope instead of a 403:
- *   ADMIN / STAFF → everything · OPERATOR → their homes · CAREGIVER → homes where employed (+ their own certs)
+ *   ADMIN → everything · STAFF → nothing (allowlist only, src/lib/auth/staff-access.ts) · OPERATOR → their homes · CAREGIVER → homes where employed (+ their own certs)
  *   FAMILY → their own residents and their family's inquiries · anyone else → nothing.
  */
 import { NextResponse } from 'next/server';
@@ -45,7 +45,7 @@ async function phiStepUpPending(user: { id: string; role: string }): Promise<boo
 }
 
 async function baseScope(user: { id: string; role: string }): Promise<DashboardScope | NextResponse> {
-  if (user.role === 'ADMIN' || user.role === 'STAFF') {
+  if (user.role === 'ADMIN') {
     return { resident: {}, inquiry: {}, incident: {}, assess: {}, home: {}, cert: {}, caregiver: { employmentStatus: 'ACTIVE' } };
   }
   if (user.role === 'OPERATOR') {

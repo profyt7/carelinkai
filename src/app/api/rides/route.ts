@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const role = session.user.role as string;
-  if (!["FAMILY", "OPERATOR", "STAFF", "ADMIN"].includes(role))
+  if (!["FAMILY", "OPERATOR", "ADMIN"].includes(role))
     return NextResponse.json({ error: "Not authorized to request rides" }, { status: 403 });
   // Family rides follow RIDES_PAYMENTS (nav, dashboard and the provider-page button hide with it).
   // Operator / staff resident rides are unaffected.
@@ -266,7 +266,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ rides, total, page, pageSize });
   }
 
-  if (role === "OPERATOR" || role === "STAFF") {
+  if (role === "OPERATOR") {
     const operator = await prisma.operator.findUnique({ where: { userId: session.user.id }, select: { id: true } });
     if (!operator) return NextResponse.json({ rides: [], total: 0 });
     const where = { operatorId: operator.id, ...(status ? { status: status as any } : {}) };

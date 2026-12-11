@@ -1,3 +1,5 @@
+import { FiClipboard } from 'react-icons/fi';
+import { STAFF_HOME_PATH } from '@/lib/auth/staff-access';
 import type { PaidFeatureKey } from '@/lib/billing/paid-features';
 import type { OperatorCapability } from '@/lib/operator/capabilities';
 import { ADMIN_NAV } from './admin';
@@ -29,9 +31,10 @@ export function getToneForRole(role: string | null | undefined): 'navy' | 'light
 export function getShellForRole(role: string | null | undefined): NavShell {
   switch (String(role || '').toUpperCase()) {
     case 'OPERATOR':
-    case 'STAFF':
     case 'ADMIN':
       return 'professional';
+    case 'STAFF':
+      return 'staff';
     case 'CAREGIVER':
       return 'caregiver';
     case 'DISCHARGE_PLANNER':
@@ -45,6 +48,9 @@ export function getShellForRole(role: string | null | undefined): NavShell {
   }
 }
 
+/** STAFF is allowlist-only (src/lib/auth/staff-access.ts): its menu holds the one page it can open. */
+export const STAFF_NAV: NavItem[] = [{ id: 'staff-home', name: 'Staff', icon: FiClipboard, href: STAFF_HOME_PATH, showInMobileBar: true, mobileOrder: 1 }];
+
 const SHELLS: Record<NavShell, NavItem[]> = {
   family: FAMILY_NAV,
   professional: PROFESSIONAL_NAV,
@@ -52,6 +58,7 @@ const SHELLS: Record<NavShell, NavItem[]> = {
   dischargePlanner: DISCHARGE_PLANNER_NAV,
   provider: PROVIDER_NAV,
   affiliate: AFFILIATE_NAV,
+  staff: STAFF_NAV,
 };
 
 /** Unfiltered tree for a role: its shell, plus the Admin group for ADMIN (before Messages). */

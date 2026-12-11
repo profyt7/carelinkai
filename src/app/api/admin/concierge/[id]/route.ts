@@ -24,6 +24,7 @@
 
 export const dynamic = 'force-dynamic';
 
+import { recordPHIAccess } from '@/lib/audit';
 import { isUnconfirmed } from '@/lib/pilot/unconfirmed';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -45,9 +46,9 @@ function authErr(error: any): NextResponse | null {
   return null;
 }
 
-export async function GET(_request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
   try {
-    await requireRole([UserRole.ADMIN]);
+    const viewer = await requireRole([UserRole.ADMIN]);
     const row = await prisma.placementSearch.findUnique({
       where: { id: params.id },
       select: {
@@ -84,6 +85,8 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
     if (!row || !row.isConcierge) {
       return NextResponse.json({ error: 'Concierge request not found' }, { status: 404 });
     }
+    // OL-273: this view returns the request's patient fields, so each read is written to the PHI access log.
+    await recordPHIAccess(viewer.id, 'PlacementSearch', params.id, 'operations: concierge request review', true, request).catch(() => undefined);
     // OL-248: with CONCIERGE_PAYMENT_LINK_URL set, "send payment link" needs no paste (boolean only — never the URL).
     return NextResponse.json({ request: row, paymentLinkConfigured: !!configuredPaymentLink() });
   } catch (error: any) {
@@ -245,7 +248,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     const toNotify = existing.isTest ? curatedIds : curatedIds.filter((id) => confirmed.has(id));
     let facilityResponses: Awaited<ReturnType<typeof createFacilityResponsesForShortlist>> = [];
     try {
-      if (toNotify.length > 0) facilityResponses = await createFacilityResponsesForShortlist({ searchId: params.id, homeIds: toNotify });
+      if (toNotify.length > 0) facilityResponses = await createFacilityResponsesForShortlist({ searchId: params.id, homeIds: toNotify, actor: { userId: admin.id, role: admin.role } });
     } catch (e) {
       captureError(e instanceof Error ? e : new Error(String(e)), { tags: { feature: 'facility-response' }, extra: { searchId: params.id } });
     }

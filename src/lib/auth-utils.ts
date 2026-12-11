@@ -283,8 +283,9 @@ export async function getUserScope(userId: string): Promise<UserScope> {
     throw new Error("User not found");
   }
   
-  // ADMIN has access to everything
-  if (user.role === "ADMIN" || user.role === "STAFF") {
+  // ADMIN has access to everything. STAFF does not: it falls through to "no access"
+  // (explicit allowlist only, src/lib/auth/staff-access.ts).
+  if (user.role === "ADMIN") {
     return {
       role: user.role,
       homeIds: "ALL" as const,
@@ -504,7 +505,7 @@ export async function requireHomeAccess(userId: string, homeId: string) {
 export async function getManageableOperatorIds(userId: string): Promise<string[] | "ALL"> {
   const scope = await getUserScope(userId);
   
-  if (scope.role === "ADMIN" || scope.role === "STAFF") {
+  if (scope.role === "ADMIN") {
     return "ALL";
   }
   
