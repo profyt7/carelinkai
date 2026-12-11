@@ -111,10 +111,10 @@ describe('OL-206 role navigation parity', () => {
     });
   }
 
-  it('STAFF: the menu holds only the staff page, under every switch combination', () => {
+  it('STAFF: the menu holds only the staff pages, under every switch combination', () => {
     for (const o of COMBOS) {
-      expect(flattenNav(getNavForRole('STAFF', navOpts(o))).map((i) => i.href)).toEqual(['/staff']);
-      expect(getMobileTabIds('STAFF', navOpts(o))).toEqual(['staff-home']);
+      expect(flattenNav(getNavForRole('STAFF', navOpts(o))).map((i) => i.href)).toEqual(['/staff', '/staff/pilot']);
+      expect(getMobileTabIds('STAFF', navOpts(o))).toEqual(['staff-home', 'staff-pilot']);
     }
   });
 

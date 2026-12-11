@@ -317,6 +317,7 @@ export default function AdminUsersPage() {
                 <option value="OPERATOR">Operator</option>
                 <option value="CAREGIVER">Caregiver</option>
                 <option value="DISCHARGE_PLANNER">Discharge Planner</option>
+                <option value="STAFF">Staff</option>
                 <option value="ADMIN">Admin</option>
               </select>
             </div>

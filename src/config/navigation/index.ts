@@ -48,8 +48,11 @@ export function getShellForRole(role: string | null | undefined): NavShell {
   }
 }
 
-/** STAFF is allowlist-only (src/lib/auth/staff-access.ts): its menu holds the one page it can open. */
-export const STAFF_NAV: NavItem[] = [{ id: 'staff-home', name: 'Staff', icon: FiClipboard, href: STAFF_HOME_PATH, showInMobileBar: true, mobileOrder: 1 }];
+/** STAFF is allowlist-only (src/lib/auth/staff-access.ts): its menu holds only the pages it can open. */
+export const STAFF_NAV: NavItem[] = [
+  { id: 'staff-home', name: 'Staff', icon: FiClipboard, href: STAFF_HOME_PATH, showInMobileBar: true, mobileOrder: 1 },
+  { id: 'staff-pilot', name: 'Pilot requests', icon: FiClipboard, href: `${STAFF_HOME_PATH}/pilot`, showInMobileBar: true, mobileOrder: 2 },
+];
 
 const SHELLS: Record<NavShell, NavItem[]> = {
   family: FAMILY_NAV,

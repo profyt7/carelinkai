@@ -16,11 +16,11 @@ export const STAFF_HOME_PATH = '/staff';
 /** Body `code` on the 403 a STAFF session gets from any API outside the allowlist. */
 export const STAFF_FORBIDDEN_CODE = 'STAFF_NOT_ALLOWED';
 
-/** Pages: sign-in / sign-out / 2FA setup / password reset, and the staff area. Nothing else. */
+/** Pages: sign-in / sign-out / 2FA setup / password reset, and the staff area (/staff, /staff/pilot). Nothing else. */
 export const STAFF_ALLOWED_PAGE_PREFIXES: readonly string[] = ['/auth', STAFF_HOME_PATH];
 
-/** APIs: NextAuth and the account's own sign-in / 2FA endpoints. Nothing else. */
-export const STAFF_ALLOWED_API_PREFIXES: readonly string[] = ['/api/auth'];
+/** APIs: NextAuth and the account's own sign-in / 2FA endpoints, and the pilot queue. Nothing else. */
+export const STAFF_ALLOWED_API_PREFIXES: readonly string[] = ['/api/auth', '/api/staff/pilot'];
 
 function underAny(pathname: string, prefixes: readonly string[]): boolean {
   return prefixes.some((p) => pathname === p || pathname.startsWith(p + '/'));

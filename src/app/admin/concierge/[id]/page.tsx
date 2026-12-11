@@ -49,7 +49,7 @@ type Detail = {
   id: string;
   queryText: string;
   parsedCriteria: any;
-  searchResults: { matches?: Match[]; suggestedNear?: string } | null;
+  searchResults: { matches?: Match[]; suggestedNear?: string; staffDraft?: { homes?: { homeId: string; name?: string; address?: string }[] } } | null;
   intakeZip?: string | null;
   patientInfo: PatientInfo | null;
   payerSource?: string | null;
@@ -119,6 +119,7 @@ export default function AdminConciergeCuratePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [picks, setPicks] = useState<Pick[]>([]);
+  const [fromStaffDraft, setFromStaffDraft] = useState(false);
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState<SearchHit[]>([]);
   const [searching, setSearching] = useState(false);
@@ -140,7 +141,11 @@ export default function AdminConciergeCuratePage() {
       setNote(d.conciergeNote ?? '');
       // Seed the shortlist from a prior save, in its saved order (homes added by hand included).
       const byId = new Map((d.searchResults?.matches ?? []).map((m) => [m.homeId, m]));
-      setPicks((d.curatedHomes ?? []).map((c) => ({
+      // Planner pilot 3b: with no saved shortlist yet, start from the STAFF user's draft (nothing is sent until an admin sends it).
+      const saved: NonNullable<Detail['curatedHomes']> = d.curatedHomes ?? [];
+      const seed: NonNullable<Detail['curatedHomes']> = saved.length > 0 ? saved : (d.searchResults?.staffDraft?.homes ?? []);
+      setFromStaffDraft(saved.length === 0 && seed.length > 0);
+      setPicks(seed.map((c) => ({
         homeId: c.homeId,
         homeName: c.name ?? byId.get(c.homeId)?.homeName ?? c.homeId,
         address: c.address ?? byId.get(c.homeId)?.address ?? '',
@@ -437,6 +442,11 @@ export default function AdminConciergeCuratePage() {
 
         {/* Shortlist, in the order the family will see it */}
         <div data-testid="curate-shortlist">
+          {fromStaffDraft && (
+            <p className="mb-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" data-testid="curate-staff-draft">
+              Draft from the staff queue. Not saved as the shortlist and not sent to anyone until you send it.
+            </p>
+          )}
           <h3 className="text-sm font-semibold text-neutral-700 mb-2">Shortlist {detail.source === 'concierge_page' ? '(hidden from the family until paid and released)' : ''}</h3>
           {picks.length === 0 ? (
             <p className="text-sm text-neutral-500 rounded-lg border border-dashed border-neutral-300 p-3" data-testid="curate-shortlist-empty">No homes yet. Pick from the candidates below or add a home by name, city or ZIP.</p>

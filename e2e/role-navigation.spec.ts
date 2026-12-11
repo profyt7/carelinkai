@@ -113,6 +113,14 @@ test('STAFF: every other page goes to /staff and every other API is refused', as
   }
   await expect(page.getByTestId('staff-home')).toBeVisible();
 
+  // The pilot queue is the one work page STAFF can open (planner pilot 3b).
+  await page.getByTestId('staff-pilot-link').click();
+  await expect(page).toHaveURL(/\/staff\/pilot$/, { timeout: 120_000 });
+  await expect(page.getByTestId('staff-pilot-queue')).toBeVisible();
+  const queue = await page.request.get('/api/staff/pilot', { timeout: REQ_TIMEOUT });
+  expect(queue.status()).toBe(200);
+  expect((await page.request.get('/api/staff/pilot/not-a-request', { timeout: REQ_TIMEOUT })).status()).toBe(404);
+
   for (const api of ['/api/operator/dashboard', '/api/residents', '/api/admin/concierge', '/api/admin/users', '/api/paid-features']) {
     const r = await page.request.get(api, { timeout: REQ_TIMEOUT });
     expect({ api, status: r.status() }).toEqual({ api, status: 403 });
