@@ -41,16 +41,8 @@ export default function PrivacyPolicyPage() {
               Privacy Policy
             </h1>
             <p className="text-slate-500">
-              Last Updated: October 25, 2026
+              Last Updated: December 23, 2026
             </p>
-          </div>
-
-          {/* HIPAA Compliance Badge */}
-          <div className="bg-success-50 border border-success-200 rounded-lg p-4 mb-10 flex items-center justify-center">
-            <FiShield className="text-success-600 mr-3 w-6 h-6" />
-            <span className="text-success-800 font-medium">
-              HIPAA-Aligned Safeguards • GDPR & CCPA Aware
-            </span>
           </div>
 
           {/* Content Sections */}
@@ -84,6 +76,7 @@ export default function PrivacyPolicyPage() {
                 <li><strong>Care Requirements:</strong> Health conditions, care needs, budget, location preferences</li>
                 <li><strong>Communication Data:</strong> Messages, inquiries, tour requests, feedback</li>
                 <li><strong>Payment Information:</strong> Billing details processed through secure payment providers</li>
+                <li><strong>Discharge Planner Requests:</strong> Your name, work email, employer and job role, plus search criteria chosen from fixed lists. Please do not submit patient-identifying information.</li>
               </ul>
 
               <h3 className="text-lg font-medium text-slate-800 mt-6 mb-3">Information Collected Automatically</h3>
@@ -97,9 +90,10 @@ export default function PrivacyPolicyPage() {
               <h3 className="text-lg font-medium text-slate-800 mt-6 mb-3">Sensitive Health Information</h3>
               <div className="bg-primary-50 border border-primary-200 rounded-lg p-4 mt-4">
                 <p className="text-primary-800 text-sm">
-                  <strong>Protected Health Information (PHI):</strong> We may collect health-related information 
-                  necessary to match families with appropriate care facilities. This information is handled in 
-                  compliance with HIPAA regulations and is only shared with your explicit consent.
+                  <strong>Health-related information:</strong> We may collect health-related details that you 
+                  choose to share so we can help match families with appropriate care options. We share them 
+                  with a care provider only as part of a request you make, such as an inquiry, a tour request 
+                  or a concierge request. Please share only what a request needs.
                 </p>
               </div>
             </section>
@@ -141,8 +135,8 @@ export default function PrivacyPolicyPage() {
               </ul>
               <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mt-4">
                 <p className="text-amber-800 text-sm">
-                  <strong>Important:</strong> We never share your health information with care providers without 
-                  your explicit consent. You control what information is shared during the matching process.
+                  <strong>Important:</strong> Health-related details are shared with care providers only as part 
+                  of a request you make, such as an inquiry, a tour request or a concierge request.
                 </p>
               </div>
             </section>
@@ -153,16 +147,16 @@ export default function PrivacyPolicyPage() {
                 Data Security
               </h2>
               <p className="text-slate-600 leading-relaxed mb-4">
-                We implement robust security measures to protect your information:
+                We use the following measures to protect your information:
               </p>
               <ul className="list-disc list-inside text-slate-600 space-y-2 ml-4">
-                <li><strong>Encryption:</strong> TLS/SSL encryption for all data in transit; AES-256 for data at rest</li>
-                <li><strong>Access Controls:</strong> Role-based access with multi-factor authentication</li>
-                <li><strong>Monitoring:</strong> Continuous security monitoring and intrusion detection</li>
-                <li><strong>Audits:</strong> Regular security assessments and penetration testing</li>
-                <li><strong>Training:</strong> Employee security awareness training</li>
-                <li><strong>Compliance:</strong> HIPAA-aligned infrastructure</li>
+                <li><strong>Encryption in transit:</strong> Connections to our site use TLS encryption</li>
+                <li><strong>Access controls:</strong> Role-based access. Administrator and staff accounts must use two-factor sign-in, and care providers and discharge planners must turn it on before they can open resident or patient records</li>
+                <li><strong>Audit logs:</strong> Administrative changes and access to sensitive records are logged</li>
               </ul>
+              <p className="text-slate-600 leading-relaxed mt-4">
+                No method of transmission or storage is completely secure, and we cannot guarantee absolute security.
+              </p>
             </section>
 
             <section className="mb-10">
@@ -194,7 +188,7 @@ export default function PrivacyPolicyPage() {
               </div>
 
               <p className="text-slate-600 leading-relaxed mt-4">
-                To exercise these rights, contact us at <a href="mailto:privacy@getcarelinkai.com" className="text-secondary-500 hover:underline">privacy@getcarelinkai.com</a>.
+                To exercise these rights, contact us at <a href={COMPANY_MAILTO} className="text-secondary-500 hover:underline">{COMPANY_EMAIL}</a>.
               </p>
             </section>
 
@@ -208,10 +202,12 @@ export default function PrivacyPolicyPage() {
               </p>
               <ul className="list-disc list-inside text-slate-600 space-y-2 ml-4">
                 <li><strong>Essential Cookies:</strong> Required for basic platform functionality and security</li>
-                <li><strong>Analytics Cookies:</strong> Help us understand how users interact with our platform</li>
+                <li><strong>Analytics (with your consent):</strong> Help us understand how users interact with our platform</li>
                 <li><strong>Preference Cookies:</strong> Remember your settings and preferences</li>
-                <li><strong>Marketing Cookies:</strong> Used to deliver relevant advertising (with consent)</li>
               </ul>
+              <p className="text-slate-600 leading-relaxed mt-4">
+                We do not use advertising or marketing trackers.
+              </p>
               <p className="text-slate-600 leading-relaxed mt-4">
                 You can manage cookie preferences through your browser settings or our cookie consent banner.
               </p>
@@ -223,10 +219,10 @@ export default function PrivacyPolicyPage() {
                 Third-Party Services
               </h2>
               <p className="text-slate-600 leading-relaxed">
-                Our platform may integrate with third-party services for payment processing, analytics, and 
-                communication. These services have their own privacy policies, and we encourage you to review 
-                them. We only work with service providers who maintain appropriate security standards and 
-                contractually agree to protect your data.
+                We use third-party services for hosting, email and phone communication, payment processing, 
+                error monitoring, analytics and AI-assisted features. Some features send the text you enter 
+                to an AI service provider to generate results. These services process information on our 
+                behalf under their own terms and privacy policies, and we encourage you to review them.
               </p>
             </section>
 
@@ -249,9 +245,9 @@ export default function PrivacyPolicyPage() {
               </h2>
               <p className="text-slate-600 leading-relaxed">
                 We retain your personal information for as long as necessary to provide our services and 
-                fulfill the purposes described in this policy. When data is no longer needed, we securely 
-                delete or anonymize it. Certain information may be retained longer as required by law or 
-                for legitimate business purposes such as audit trails and legal compliance.
+                fulfill the purposes described in this policy. Certain information may be retained longer 
+                as required by law or for legitimate business purposes such as audit trails and legal 
+                compliance. You can ask us to delete your information using the contact details below.
               </p>
             </section>
 
@@ -261,10 +257,9 @@ export default function PrivacyPolicyPage() {
                 International Data Transfers
               </h2>
               <p className="text-slate-600 leading-relaxed">
-                Your information may be transferred to and processed in countries other than your own. 
-                We ensure appropriate safeguards are in place for international transfers, including 
-                standard contractual clauses and data processing agreements that comply with applicable 
-                data protection laws.
+                CareLinkAI is operated in the United States. If you use our platform from another country, 
+                your information will be transferred to and processed in the United States and wherever 
+                our service providers operate.
               </p>
             </section>
 
@@ -312,15 +307,11 @@ export default function PrivacyPolicyPage() {
                 please contact us:
               </p>
               <div className="bg-slate-50 rounded-lg p-6 border border-slate-200">
-                <p className="text-slate-900 font-semibold mb-2">CareLinkAI Privacy Team</p>
+                <p className="text-slate-900 font-semibold mb-2">Privacy contact: Chris Tolliver, Founder</p>
                 <p className="text-slate-600">Email: <a href={COMPANY_MAILTO} className="hover:underline">{COMPANY_EMAIL}</a></p>
                 <p className="text-slate-600">Phone: <a href={CONTACT_PHONE_TEL} className="hover:underline">{CONTACT_PHONE_DISPLAY}</a></p>
                 <p className="text-slate-600">Address: {COMPANY_ADDRESS}</p>
               </div>
-              <p className="text-slate-600 leading-relaxed mt-4">
-                For HIPAA-related inquiries, please contact our HIPAA Compliance Officer at 
-                <a href={COMPANY_MAILTO} className="text-secondary-500 hover:underline ml-1">{COMPANY_EMAIL}</a>.
-              </p>
             </section>
           </div>
         </div>

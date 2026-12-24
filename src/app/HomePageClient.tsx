@@ -327,7 +327,7 @@ export default function HomePage({
             <p id="hero-trust-heading" className="text-xs font-semibold uppercase tracking-widest text-neutral-500">What we verify</p>
             {/* Moved here from the hero subhead / trust row (hero copy update): no detail dropped. */}
             <p className="mt-3 max-w-3xl text-sm leading-relaxed text-neutral-600" data-testid="hero-trust-intro">
-              We&apos;re confirming open beds, starting prices and Medicaid waiver status directly with communities, and we show you exactly what&apos;s verified and when. Built with HIPAA-aligned safeguards.
+              We&apos;re confirming open beds, starting prices and Medicaid waiver status directly with communities, and we show you exactly what&apos;s verified and when. Protected with encryption in transit, access controls and audit logging.
             </p>
             <ul className="mt-5 grid gap-6 md:grid-cols-3 md:gap-8">
               <li className="flex gap-4">
@@ -1054,8 +1054,8 @@ export default function HomePage({
                     <FiShield className="text-white text-xl" />
                   </div>
                   <div>
-                    <h4 className="text-lg font-bold text-neutral-900 mb-2">HIPAA-Aligned Security</h4>
-                    <p className="text-neutral-500">Your health information is protected with encryption in transit and at rest, access controls, and audit logging.</p>
+                    <h4 className="text-lg font-bold text-neutral-900 mb-2">Access Controls and Audit Logs</h4>
+                    <p className="text-neutral-500">Your information is protected with encryption in transit, access controls, and audit logging.</p>
                   </div>
                 </div>
                 <div className="flex items-start space-x-4">
@@ -1263,8 +1263,8 @@ export default function HomePage({
                     <FiShield className="text-white text-xl" />
                   </div>
                   <div>
-                    <h4 className="text-lg font-bold text-neutral-900 mb-2">HIPAA-Aligned</h4>
-                    <p className="text-neutral-500">Patient information is handled with HIPAA-aligned safeguards — encryption, access controls, and audit logging.</p>
+                    <h4 className="text-lg font-bold text-neutral-900 mb-2">Access Controls and Audit Logs</h4>
+                    <p className="text-neutral-500">Information you send is protected with encryption in transit, access controls, and audit logging.</p>
                   </div>
                 </div>
                 <div className="flex items-start space-x-4">
@@ -1624,7 +1624,7 @@ export default function HomePage({
                 <span className="bg-success-500 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wide">$0</span>
               </div>
               <p className="text-neutral-600 text-sm leading-relaxed max-w-xl mx-auto mb-5">
-                Hospital social workers and case managers get full access to AI placement search, multi-facility requests, bed availability marked verified or unverified, and placement history &amp; analytics — at no cost, with HIPAA-aligned safeguards.
+                Hospital social workers and case managers get full access to AI placement search, multi-facility requests, bed availability marked verified or unverified, and placement history &amp; analytics — at no cost.
               </p>
               <Link href="/auth/register?role=discharge_planner" className="inline-block bg-gradient-to-r from-secondary-500 to-primary-500 text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity shadow-lg">
                 Get Free Access
@@ -1730,13 +1730,13 @@ export default function HomePage({
             </div>
           </div>
           
-          {/* HIPAA Badge */}
+          {/* Security badge */}
           <div className="mt-16 text-center">
             <div className="inline-flex items-center bg-white border-2 border-primary-500 rounded-full px-6 py-3 shadow-lg">
               <FiShield className="text-primary-500 text-2xl mr-3" />
               <div className="text-left">
-                <p className="font-bold text-neutral-900">HIPAA-Aligned</p>
-                <p className="text-xs text-neutral-500">Your data is secured with encryption and audit logging</p>
+                <p className="font-bold text-neutral-900">Access-Controlled</p>
+                <p className="text-xs text-neutral-500">Encryption in transit, access controls and audit logging</p>
               </div>
             </div>
           </div>
@@ -1805,7 +1805,7 @@ export default function HomePage({
                 {openFaqIndex === 1 && (
                   <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25 }} className="overflow-hidden">
                     <div className="px-6 pb-5 text-neutral-500">
-                      <p>Yes. Care details you share through the site are encrypted in transit and at rest and are only visible to the communities you choose to contact. Please don’t share health details over the phone line — our automated front desk answers 24/7 and takes your name and callback number, and a person calls you back within one business day, or you can place a request securely at getcarelinkai.com/concierge.</p>
+                      <p>Yes. Care details you share through the site are encrypted in transit and are only visible to the communities you choose to contact. Please don’t share health details over the phone line — our automated front desk answers 24/7 and takes your name and callback number, and a person calls you back within one business day, or you can place a request securely at getcarelinkai.com/concierge.</p>
                     </div>
                   </motion.div>
                 )}
@@ -2117,7 +2117,7 @@ export default function HomePage({
             <p>© {new Date().getFullYear()} CareLinkAI. All rights reserved.</p>
             <div className="flex items-center mt-4 md:mt-0">
               <FiShield className="text-primary-500 mr-2" />
-              <span>HIPAA-Aligned</span>
+              <span>Encrypted in transit</span>
             </div>
           </div>
         </div>

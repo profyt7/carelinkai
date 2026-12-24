@@ -176,7 +176,7 @@ export function EditResidentForm({ resident }: { resident: Resident }) {
           <div className="flex-1">
             <h2 className="text-lg font-semibold text-neutral-800">Medical Information</h2>
             <p className="text-sm text-neutral-600 mt-1">
-              All medical information is encrypted and stored securely in compliance with HIPAA regulations.
+              Medical information is restricted to authorized users of your organization.
             </p>
           </div>
         </div>
