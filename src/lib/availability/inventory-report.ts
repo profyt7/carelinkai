@@ -14,6 +14,9 @@
  *   - "claimed"          = isClaimedOperatorEmail (the directory sentinel is unclaimed);
  *   - weekly-email rules = the checks in findEligibleContacts / runAvailabilityPing,
  *     in the same order, plus the suppression list guardedResendSend applies.
+ *     An earlier email only counts as "still unanswered" if it actually went out
+ *     (delivery sent / delivered): a failed, suppressed or skipped send never
+ *     holds the next one back.
  *
  * Output holds business facts only: no resident or family data, no login
  * emails, no contact email addresses (only whether one is on file).
@@ -61,7 +64,7 @@ export type InventoryHomeRow = {
     optedOutAt: Date | null;
     preferredChannel: string;
     /** Most recent pings, newest first. */
-    pings: Array<{ outcome: string | null; expiresAt: Date }>;
+    pings: Array<{ outcome: string | null; expiresAt: Date; delivery: string | null }>;
   } | null;
 };
 
@@ -91,7 +94,7 @@ export const INVENTORY_HOME_SELECT = {
       optedInSource: true,
       optedOutAt: true,
       preferredChannel: true,
-      pings: { orderBy: { sentAt: 'desc' as const }, take: 5, select: { outcome: true, expiresAt: true } },
+      pings: { orderBy: { sentAt: 'desc' as const }, take: 5, select: { outcome: true, expiresAt: true, delivery: true } },
     },
   },
 } as const;
@@ -200,6 +203,13 @@ export const EMAIL_EXCLUSIONS: readonly EmailExclusion[] = [
 export type EmailEligibility = { eligible: true } | { eligible: false; reason: EmailExclusion };
 
 /**
+ * Delivery values that mean an email left for the contact: accepted by the
+ * provider, or confirmed delivered. Same list as PING_REACHED_DELIVERIES in the
+ * ping helpers (import it from there once both changes are on main).
+ */
+const EMAIL_WENT_OUT: readonly string[] = ['sent', 'delivered'];
+
+/**
  * Would the weekly one-tap email reach this home if a run started at `now`?
  * The checks and their order follow findEligibleContacts and runAvailabilityPing;
  * the last one is the suppression list every marketing send is filtered through.
@@ -215,7 +225,9 @@ export function weeklyEmailEligibility(
   if (!isPublicListing(h)) return { eligible: false, reason: 'not_public' };
   if (h.doNotCall) return { eligible: false, reason: 'do_not_call' };
   if (!isClaimed(h) && c.optedInSource !== 'admin_call') return { eligible: false, reason: 'unclaimed_without_phone_consent' };
-  if (c.pings.some((p) => p.outcome == null && p.expiresAt.getTime() > now)) return { eligible: false, reason: 'unanswered_email_open' };
+  if (c.pings.some((p) => p.outcome == null && p.expiresAt.getTime() > now && EMAIL_WENT_OUT.includes(p.delivery ?? ''))) {
+    return { eligible: false, reason: 'unanswered_email_open' };
+  }
   const verified = h.availabilityVerifiedAt ? h.availabilityVerifiedAt.getTime() : 0;
   if (verified > now - PING_SKIP_IF_VERIFIED_DAYS * DAY_MS) return { eligible: false, reason: 'confirmed_recently' };
   if (c.preferredChannel === 'EMAIL' && !c.email) return { eligible: false, reason: 'no_email' };

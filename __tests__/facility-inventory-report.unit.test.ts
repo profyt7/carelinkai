@@ -221,15 +221,29 @@ describe('weekly email: who would receive it', () => {
       [home({ operator: claimed, status: 'DRAFT', availabilityContact: contact() }), 'not_public'],
       [home({ operator: claimed, isDemo: true, availabilityContact: contact() }), 'not_public'],
       [home({ operator: claimed, doNotCall: true, availabilityContact: contact() }), 'do_not_call'],
-      [home({ operator: claimed, availabilityContact: contact({ pings: [{ outcome: null, expiresAt: new Date(now + DAY) }] }) }), 'unanswered_email_open'],
+      [home({ operator: claimed, availabilityContact: contact({ pings: [{ outcome: null, expiresAt: new Date(now + DAY), delivery: 'sent' }] }) }), 'unanswered_email_open'],
+      [home({ operator: claimed, availabilityContact: contact({ pings: [{ outcome: null, expiresAt: new Date(now + DAY), delivery: 'delivered' }] }) }), 'unanswered_email_open'],
       [home({ operator: claimed, availabilityVerifiedAt: daysAgo(PING_SKIP_IF_VERIFIED_DAYS - 1), availabilityContact: contact() }), 'confirmed_recently'],
       [home({ operator: claimed, availabilityContact: contact({ email: null }) }), 'no_email'],
       [home({ operator: claimed, availabilityContact: contact({ preferredChannel: 'SMS' }) }), 'text_message_preferred'],
     ];
     for (const [h, reason] of cases) expect(weeklyEmailEligibility(h, now)).toEqual({ eligible: false, reason });
     // An expired or answered ping does not block the next one.
-    const done = home({ operator: claimed, availabilityContact: contact({ pings: [{ outcome: 'UPDATED', expiresAt: new Date(now + DAY) }, { outcome: null, expiresAt: new Date(now - DAY) }] }) });
+    const done = home({ operator: claimed, availabilityContact: contact({ pings: [{ outcome: 'UPDATED', expiresAt: new Date(now + DAY), delivery: 'sent' }, { outcome: null, expiresAt: new Date(now - DAY), delivery: 'sent' }] }) });
     expect(weeklyEmailEligibility(done, now)).toEqual({ eligible: true });
+  });
+
+  it('an earlier email that never went out does not hold the next one back', () => {
+    for (const delivery of ['failed', 'suppressed', 'bounced', 'skipped_no_resend', 'skipped_sms_stub', null]) {
+      const h = home({ operator: claimed, availabilityContact: contact({ pings: [{ outcome: null, expiresAt: new Date(now + DAY), delivery }] }) });
+      expect(weeklyEmailEligibility(h, now)).toEqual({ eligible: true });
+    }
+    const s = buildInventoryReport(
+      { homes: [home({ operator: claimed, availabilityContact: contact({ pings: [{ outcome: null, expiresAt: new Date(now + DAY), delivery: 'failed' }] }) })], suppressions: new Map() },
+      { now: NOW },
+    ).summary;
+    expect(s.weeklyEmail.wouldReceiveNow).toBe(1);
+    expect(s.weeklyEmail.notReceiving.unanswered_email_open).toBe(0);
   });
 
   it('a suppressed address is not counted as reachable, whatever its case', () => {
@@ -248,7 +262,7 @@ describe('weekly email: who would receive it', () => {
       home({ name: 'Claimed', operator: claimed, availabilityContact: contact() }),
       home({ name: 'Unclaimed portal', availabilityContact: contact() }),
       home({ name: 'Unclaimed phone', availabilityContact: contact({ optedInSource: 'admin_call' }) }),
-      home({ name: 'Open ping', operator: claimed, availabilityContact: contact({ pings: [{ outcome: null, expiresAt: new Date(now + DAY) }] }) }),
+      home({ name: 'Open ping', operator: claimed, availabilityContact: contact({ pings: [{ outcome: null, expiresAt: new Date(now + DAY), delivery: 'sent' }] }) }),
       home({ name: 'Recent', operator: claimed, availabilityVerifiedAt: daysAgo(1), availabilityContact: contact() }),
       home({ name: 'No email', operator: claimed, availabilityContact: contact({ email: null }) }),
     ];
@@ -265,7 +279,7 @@ describe('weekly email: who would receive it', () => {
           preferredChannel: c.preferredChannel,
           optedInSource: c.optedInSource,
           home: { name: h.name, doNotCall: h.doNotCall, availabilityVerifiedAt: h.availabilityVerifiedAt, operator: h.operator },
-          pings: c.pings.filter((p) => p.outcome == null && p.expiresAt.getTime() > now).map((_, i) => ({ id: `p${i}` })),
+          pings: c.pings.filter((p) => p.outcome == null && p.expiresAt.getTime() > now && ['sent', 'delivered'].includes(p.delivery ?? '')).map((_, i) => ({ id: `p${i}` })),
         };
       }),
     );
