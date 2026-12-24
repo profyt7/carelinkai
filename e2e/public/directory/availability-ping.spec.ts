@@ -109,13 +109,21 @@ test.describe('@critical one-tap availability ping', () => {
     for (const name of [H.noConsent, H.demo, H.unclaimed]) expect(pingedHomes, `${name} must not be pinged`).not.toContain(ids[name]);
     expect(body.skipped.unclaimed).toBeGreaterThanOrEqual(1);
 
+    const pingIds: string[] = [];
     for (const name of [H.claimed, H.stop, H.garbage, H.expire]) {
       const j = await (await request.get(`/api/dev/availability-ping?homeId=${ids[name]}`)).json();
       expect(j.latestPing, name).toBeTruthy();
       expect(j.latestPing.outcome).toBeNull();
       expect(j.latestPing.channel).toBe('EMAIL');
+      // Nothing reaches a mailbox in e2e, and the record says so: never `sent`.
+      expect(['skipped_no_resend', 'suppressed'], name).toContain(j.latestPing.delivery);
       tokens[name] = j.latestPing.token;
+      pingIds.push(j.latestPing.id);
     }
+    // Only a ping that left for the contact blocks the next run or can expire.
+    // Stand in for the provider accepting these four.
+    const marked = await request.post('/api/dev/availability-ping', { data: { action: 'mark-sent', pingIds } });
+    expect((await marked.json()).count).toBe(4);
     for (const name of [H.noConsent, H.demo, H.unclaimed]) {
       const j = await (await request.get(`/api/dev/availability-ping?homeId=${ids[name]}`)).json();
       expect(j.latestPing, name).toBeNull();
@@ -160,7 +168,17 @@ test.describe('@critical one-tap availability ping', () => {
   });
 
   test('STOP link → contact opted out; the home is never pinged again', async ({ page, request }) => {
+    // The footer link is safe to open: it shows a confirm page and changes nothing.
+    const footer = await request.get(`/api/availability/ping/unsubscribe?token=${encodeURIComponent(tokens[H.stop])}`);
+    expect(footer.status()).toBe(200);
+    expect(await footer.text()).toContain('data-testid="unsubscribe-confirm-page"');
+    // The STOP link opens on a confirm step and does not opt out on load.
     await page.goto(`/availability/ping?token=${encodeURIComponent(tokens[H.stop])}&reply=STOP`, { waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('ping-stop-confirm-view')).toHaveAttribute('data-hydrated', 'true', { timeout: 30000 });
+    const untouched = await (await request.get(`/api/dev/availability-ping?homeId=${ids[H.stop]}`)).json();
+    expect(untouched.contact.optedIn, 'opening the links must not opt anyone out').toBe(true);
+    expect(untouched.latestPing.outcome).toBeNull();
+    await page.getByTestId('ping-stop-confirm').click();
     await expect(page.getByTestId('ping-result')).toHaveAttribute('data-kind', 'stop', { timeout: 30000 });
     const dev = await (await request.get(`/api/dev/availability-ping?homeId=${ids[H.stop]}`)).json();
     expect(dev.contact.optedIn).toBe(false);
@@ -169,6 +187,9 @@ test.describe('@critical one-tap availability ping', () => {
     // The one-click (RFC 8058) unsubscribe endpoint keeps working on a closed ping.
     const unsub = await request.post(`/api/availability/ping/unsubscribe?token=${encodeURIComponent(tokens[H.stop])}`);
     expect(unsub.status()).toBe(200);
+    // Once opted out, the footer link shows the result, with no button left to press.
+    const after = await request.get(`/api/availability/ping/unsubscribe?token=${encodeURIComponent(tokens[H.stop])}`);
+    expect(await after.text()).toContain('data-testid="unsubscribe-done"');
   });
 
   test('garbage reply → admin review queue with the raw text; admin resolves with a count', async ({ browser, request }) => {

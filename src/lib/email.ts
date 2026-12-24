@@ -1449,7 +1449,10 @@ export async function sendFacilityResponseRequestEmail(args: {
  * PING_ENABLED flag and the claimed/admin-call rule — this function only
  * renders + sends. CAN-SPAM: postal address + unsubscribe link in the body and
  * List-Unsubscribe / RFC 8058 headers. Refuses to send without a postal
- * address. Returns 'sent' | 'skipped_no_resend' | 'failed'.
+ * address. Returns 'sent' (the provider ACCEPTED it; delivery is confirmed
+ * later by webhook) | 'suppressed' (address on the suppression list or on a
+ * domain the send guard never emails; nothing handed to the provider) |
+ * 'skipped_no_resend' | 'failed'.
  */
 export async function sendAvailabilityPingEmail(args: {
   toEmail: string;
@@ -1458,7 +1461,9 @@ export async function sendAvailabilityPingEmail(args: {
   token: string;
   appUrl: string;
   postalAddress: string;
-}): Promise<'sent' | 'skipped_no_resend' | 'failed'> {
+  /** Test-recipient mode: the subject and body are marked as a test. */
+  testMode?: boolean;
+}): Promise<'sent' | 'suppressed' | 'skipped_no_resend' | 'failed'> {
   try {
     if (!args.postalAddress) return 'failed';
     if (!process.env.RESEND_API_KEY) return 'skipped_no_resend';
@@ -1469,8 +1474,9 @@ export async function sendAvailabilityPingEmail(args: {
       appUrl: args.appUrl,
       token: args.token,
       postalAddress: args.postalAddress,
+      testMode: args.testMode ?? false,
     });
-    const { error } = await guardedResendSend({
+    const { data, error } = await guardedResendSend({
       from: `${APP_NAME} <${FROM_EMAIL}>`,
       to: [args.toEmail],
       replyTo: OUTREACH_REPLY_TO,
@@ -1489,6 +1495,11 @@ export async function sendAvailabilityPingEmail(args: {
       );
       return 'failed';
     }
+    // No error and no message id: the suppression list or the blocked-domain
+    // guard dropped the only recipient, so nothing was handed to the provider.
+    // That is not "sent".
+    if (!data) return 'suppressed';
+    // `sent` = the provider accepted the message. Delivery is confirmed later, by webhook.
     return 'sent';
   } catch (error) {
     captureError(error instanceof Error ? error : new Error(String(error)), { tags: { feature: 'availability-ping' } });

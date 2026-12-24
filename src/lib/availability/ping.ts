@@ -11,8 +11,23 @@
  *     address + unsubscribe). Business data only, never PHI.
  *
  * Feature flags (all unset = OFF — nothing sends on deploy):
- *   PING_ENABLED      gates the weekly cron entirely;
- *   SMS_PING_ENABLED  gates the SMS *stub* — no provider is wired either way.
+ *   PING_ENABLED          gates the weekly cron entirely;
+ *   SMS_PING_ENABLED      gates the SMS *stub* — no provider is wired either way;
+ *   PING_TEST_RECIPIENTS  test-recipient mode: while it holds anything, a run emails
+ *                         only these addresses, and only as contacts of DEMO listings.
+ *                         No real listing is read, emailed or changed.
+ *
+ * Delivery status of one ping (`AvailabilityPing.delivery`):
+ *   sent               the email provider ACCEPTED the message (not proof of delivery);
+ *   delivered          the provider later confirmed delivery (webhook);
+ *   bounced            the provider reported a bounce or a spam complaint (webhook);
+ *   failed             the provider refused it or the send threw;
+ *   suppressed         the address is on the suppression list (or on a domain the send
+ *                      guard never emails); nothing was handed to the provider;
+ *   skipped_no_resend  no provider key in this environment; nothing was attempted.
+ * Only `sent` and `delivered` mean the home may have the email in hand. Every rule
+ * that waits on a reply (one open ping at a time, expiry, the call list) counts
+ * those two and nothing else — see `pingReachedContact`.
  */
 
 import { MAX_AVAILABILITY_COUNT, AVAILABILITY_FRESH_DAYS } from '@/lib/availability/availability';
@@ -31,6 +46,34 @@ export function pingEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
 export function smsPingEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   const v = (env['SMS_PING_ENABLED'] || '').trim().toLowerCase();
   return v === '1' || v === 'true' || v === 'yes' || v === 'on';
+}
+
+/** Delivery values that mean the message left for the contact's inbox. */
+export const PING_REACHED_DELIVERIES = ['sent', 'delivered'] as const;
+/** True when the home may actually have this ping: accepted by the provider, or confirmed delivered. */
+export function pingReachedContact(delivery: string | null | undefined): boolean {
+  return (PING_REACHED_DELIVERIES as readonly string[]).includes(delivery ?? '');
+}
+
+export const PING_TEST_SUBJECT_PREFIX = '[TEST] ';
+export const PING_TEST_MAX_RECIPIENTS = 10;
+const TEST_EMAIL_RE = /^[^\s@,<>]+@[^\s@,<>]+\.[^\s@,<>]+$/;
+
+/**
+ * Test-recipient mode. `null` = off (variable unset or blank). Anything else = ON,
+ * returning the valid addresses (lowercased, de-duplicated, at most
+ * PING_TEST_MAX_RECIPIENTS). A value with no valid address is still ON with an
+ * empty list, so a typo sends to no one instead of falling through to a live run.
+ */
+export function pingTestRecipients(env: NodeJS.ProcessEnv = process.env): string[] | null {
+  const raw = env['PING_TEST_RECIPIENTS'];
+  if (raw == null || raw.trim() === '') return null;
+  const seen = new Set<string>();
+  for (const part of raw.split(/[,;\s]+/)) {
+    const e = part.trim().toLowerCase();
+    if (e && TEST_EMAIL_RE.test(e)) seen.add(e);
+  }
+  return [...seen].slice(0, PING_TEST_MAX_RECIPIENTS);
 }
 
 export type PingReply =
@@ -83,6 +126,8 @@ export type PingEmailInput = {
   appUrl: string;
   token: string;
   postalAddress: string;
+  /** Test-recipient mode: subject and body are marked as a test. */
+  testMode?: boolean;
 };
 
 export function pingReplyUrl(appUrl: string, token: string, reply?: string | number): string {
@@ -114,8 +159,10 @@ export function renderPingEmail(i: PingEmailInput): { subject: string; text: str
   const stopUrl = pingReplyUrl(i.appUrl, i.token, 'STOP');
   const otherUrl = pingReplyUrl(i.appUrl, i.token);
   const greeting = i.contactName ? `Hi ${i.contactName.split(' ')[0]},` : 'Hi,';
+  const testNote = i.testMode ? 'TEST MESSAGE: sent to a test address for a demo listing. No real listing changes.' : '';
 
   const text =
+    (testNote ? `${testNote}\n\n` : '') +
     `${greeting}\n\n${line}\n\n` +
     `One tap:\n` +
     PING_ONE_TAP_COUNTS.map((n) => `  ${n} open: ${pingReplyUrl(i.appUrl, i.token, n)}`).join('\n') +
@@ -134,6 +181,7 @@ export function renderPingEmail(i: PingEmailInput): { subject: string; text: str
   const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
 <body style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;color:#1f2937;line-height:1.55;font-size:15px">
+  ${testNote ? `<p style="margin:0 0 14px;padding:8px 12px;border-radius:8px;background:#fef3c7;color:#92400e;font-size:13px">${escapeHtml(testNote)}</p>` : ''}
   <p style="margin:0 0 14px">${escapeHtml(greeting)}</p>
   <p style="margin:0 0 14px"><strong>${escapeHtml(line)}</strong></p>
   <p style="margin:0 0 6px;color:#6b7280;font-size:13px">One tap — open beds right now:</p>
@@ -147,5 +195,5 @@ export function renderPingEmail(i: PingEmailInput): { subject: string; text: str
   </p>
 </body></html>`;
 
-  return { subject: pingSubject(i.facilityName), text, html, unsubscribeUrl };
+  return { subject: `${i.testMode ? PING_TEST_SUBJECT_PREFIX : ''}${pingSubject(i.facilityName)}`, text, html, unsubscribeUrl };
 }

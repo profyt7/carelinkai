@@ -2,7 +2,8 @@
  * /api/admin/availability-pings — admin view of the weekly ping (sprint W4-1).
  * Admin only; anything else → 403.
  *
- *   GET                      → { rows, counts, generatedAt }  (sent / replied / expired / stop / admin_review per facility)
+ *   GET                      → { rows, counts, sending, generatedAt }  (sent / not_sent / replied / expired / stop / admin_review per facility;
+ *                              `sending` says whether the weekly run is enabled and whether test-recipient mode is on)
  *   GET ?format=call-list    → CSV of contacts whose ping expired with no reply (VA / AI-voice call list)
  *   POST { homeId, name, email?, mobile?, preferredChannel?, optedIn, source? }
  *                            → upsert a contact; default source 'admin_call' (opt-in captured by a human on a call)
@@ -16,6 +17,7 @@ import { UserRole } from '@prisma/client';
 import { requireRole } from '@/lib/auth-utils';
 import { adminPingRows, callListCsv, resolvePingByAdmin, upsertAvailabilityContact, reportPingError } from '@/lib/availability/ping-engine';
 import { normalizeCount } from '@/lib/availability/availability';
+import { pingEnabled, pingTestRecipients } from '@/lib/availability/ping';
 
 /** The signed-in admin as an event actor (OL-273), or null when the caller is not an admin. */
 async function admin(): Promise<{ userId: string; role: string } | null> {
@@ -42,12 +44,13 @@ export async function GET(request: NextRequest) {
         },
       });
     }
-    const counts = { contacts: rows.length, optedIn: 0, sent: 0, replied: 0, expired: 0, stop: 0, adminReview: 0, callList: 0 };
+    const counts = { contacts: rows.length, optedIn: 0, sent: 0, notSent: 0, replied: 0, expired: 0, stop: 0, adminReview: 0, callList: 0 };
     for (const r of rows) {
       if (r.contact.optedIn) counts.optedIn++;
       if (r.onCallList) counts.callList++;
       switch (r.lastPing?.state) {
         case 'sent': counts.sent++; break;
+        case 'not_sent': counts.notSent++; break;
         case 'replied': counts.replied++; break;
         case 'expired': counts.expired++; break;
         case 'stop': counts.stop++; break;
@@ -55,7 +58,9 @@ export async function GET(request: NextRequest) {
         default: break;
       }
     }
-    return NextResponse.json({ rows, counts, generatedAt: new Date().toISOString() }, { headers: { 'cache-control': 'no-store' } });
+    const testRecipients = pingTestRecipients();
+    const sending = { enabled: pingEnabled(), testRecipients: testRecipients ? testRecipients.length : null };
+    return NextResponse.json({ rows, counts, sending, generatedAt: new Date().toISOString() }, { headers: { 'cache-control': 'no-store' } });
   } catch (e) {
     reportPingError(e, { route: 'admin/availability-pings GET' });
     return NextResponse.json({ error: 'Failed to load' }, { status: 500 });

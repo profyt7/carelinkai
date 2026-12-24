@@ -12,6 +12,11 @@ import { upsertAvailabilityContact } from '@/lib/availability/ping-engine';
  *        → upsert the home's availability contact
  *   POST { action: 'backdate-ping', pingId, daysAgo }
  *        → move a ping's sentAt/expiresAt into the past (to exercise expiry)
+ *   POST { action: 'mark-sent', pingIds }
+ *        → set delivery='sent' on those pings. e2e has no email provider, so a
+ *          run leaves delivery='skipped_no_resend'; only a ping that left for
+ *          the contact blocks the next run or can expire, and this stands in
+ *          for the provider accepting the message.
  *   GET  ?homeId=…  → { contact, latestPing (incl. token), home availability }
  */
 export async function POST(req: NextRequest) {
@@ -41,6 +46,11 @@ export async function POST(req: NextRequest) {
         data: { sentAt, expiresAt: new Date(sentAt.getTime() + 10 * 86_400_000) },
       });
       return NextResponse.json({ ok: true, ping });
+    }
+    if (body?.action === 'mark-sent') {
+      const pingIds: string[] = Array.isArray(body.pingIds) ? body.pingIds.filter((x: unknown) => typeof x === 'string') : [];
+      const r = pingIds.length ? await prisma.availabilityPing.updateMany({ where: { id: { in: pingIds } }, data: { delivery: 'sent' } }) : { count: 0 };
+      return NextResponse.json({ ok: true, count: r.count });
     }
     if (body?.action === 'cleanup') {
       // Remove what a spec seeded so later specs in the same job never lose
