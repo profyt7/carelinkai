@@ -19,6 +19,7 @@ jest.mock('@/lib/prisma', () => {
     availabilityPing: { updateMany: jest.fn(), create: jest.fn(), update: jest.fn(), findUnique: jest.fn(), findFirst: jest.fn() },
     assistedLivingHome: { update: jest.fn(), findUnique: jest.fn().mockResolvedValue({ availabilityCount: null, availabilityVerifiedAt: null, availabilitySource: null }) },
     entityEvent: { create: jest.fn().mockResolvedValue({ id: 'evt' }), findMany: jest.fn().mockResolvedValue([]) },
+    emailSuppression: { findMany: jest.fn().mockResolvedValue([]) },
   };
   p.$transaction = jest.fn(async (arg: unknown) => (typeof arg === 'function' ? (arg as (tx: unknown) => unknown)(p) : Promise.all(arg as Promise<unknown>[])));
   return { prisma: p };
@@ -146,7 +147,7 @@ describe('findEligibleContacts', () => {
     ]);
     const { eligible, skipped } = await findEligibleContacts(NOW);
     expect(eligible.map((e) => e.contactId)).toEqual(['ok', 'warm', 'stale-ok']);
-    expect(skipped).toEqual({ unclaimed: 1, outstanding_ping: 1, recently_verified: 1, no_email: 1, do_not_call: 1 });
+    expect(skipped).toEqual({ unclaimed: 1, outstanding_ping: 1, recently_verified: 1, no_email: 1, do_not_call: 1, suppressed: 0 });
     // The query itself only ever asks for opted-in contacts of ACTIVE, non-demo, not-do-not-call homes (OL-163e).
     expect(findMany.mock.calls[0][0].where).toEqual({ optedIn: true, home: { status: 'ACTIVE', isDemo: false, doNotCall: false } });
   });
@@ -171,7 +172,8 @@ describe('runAvailabilityPing', () => {
     const r = await runAvailabilityPing({ now: NOW, env: { PING_ENABLED: '1', COMPANY_POSTAL_ADDRESS: '1 Main St', NEXTAUTH_URL: 'http://localhost:3000' } as NodeJS.ProcessEnv });
     expect(r.disabled).toBe(false);
     expect(r.expired).toBe(2);
-    expect(updateMany.mock.calls[0][0]).toEqual({ where: { outcome: null, expiresAt: { lt: NOW } }, data: { outcome: 'EXPIRED' } });
+    // Only a ping that left for the contact can expire into a "no reply".
+    expect(updateMany.mock.calls[0][0]).toEqual({ where: { outcome: null, expiresAt: { lt: NOW }, delivery: { in: ['sent', 'delivered'] } }, data: { outcome: 'EXPIRED' } });
     expect(r.eligible).toBe(2);
     // SMS-preferred contact is skipped before a row is created when SMS_PING_ENABLED is unset.
     expect(r.skippedSms).toBe(1);
@@ -185,27 +187,27 @@ describe('runAvailabilityPing', () => {
     expect(r.pings).toEqual([{ pingId: 'p-h1', homeId: 'h1', channel: 'EMAIL', delivery: 'skipped_no_resend' }]);
   });
 
-  it('SMS_PING_ENABLED set: still only the stub — no provider call, ping marked skipped_sms_stub', async () => {
+  it('SMS_PING_ENABLED set: still only the stub — no provider call, and no ping row is left behind', async () => {
     updateMany.mockResolvedValue({ count: 0 });
     findMany.mockResolvedValue([contact({ id: 's', homeId: 'h9', preferredChannel: 'SMS', email: null })]);
-    createPing.mockResolvedValue({ id: 'p-sms' });
-    updatePing.mockResolvedValue({});
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     const r = await runAvailabilityPing({ now: NOW, env: { PING_ENABLED: '1', SMS_PING_ENABLED: '1', COMPANY_POSTAL_ADDRESS: '1 Main St' } as NodeJS.ProcessEnv });
-    expect(r.pings[0]).toMatchObject({ channel: 'SMS', delivery: 'skipped_sms_stub' });
+    expect(r.skippedSms).toBe(1);
+    expect(r.pings).toEqual([]);
+    expect(createPing).not.toHaveBeenCalled();
     expect(sendEmail).not.toHaveBeenCalled();
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('SMS transport not wired'));
     warn.mockRestore();
   });
 
-  it('refuses to email without a postal address (CAN-SPAM) — row kept, delivery=failed', async () => {
+  it('refuses to email without a postal address (CAN-SPAM) — nothing attempted, no ping row left behind', async () => {
     updateMany.mockResolvedValue({ count: 0 });
     findMany.mockResolvedValue([contact({ id: 'e' })]);
-    createPing.mockResolvedValue({ id: 'p1' });
-    updatePing.mockResolvedValue({});
     const r = await runAvailabilityPing({ now: NOW, env: { PING_ENABLED: '1' } as NodeJS.ProcessEnv });
     expect(r.noPostalAddress).toBe(true);
     expect(r.failed).toBe(1);
+    expect(r.pings).toEqual([]);
+    expect(createPing).not.toHaveBeenCalled();
     expect(sendEmail).not.toHaveBeenCalled();
   });
 });

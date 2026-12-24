@@ -16,6 +16,12 @@
  * Events handled: `email.bounced` (Permanent/Undetermined → suppress; Transient
  * soft bounces are ignored) and `email.complained` (always suppress). Everything
  * else 200s as a no-op so Resend doesn't retry.
+ *
+ * Availability pings: `email.delivered`, a hard bounce and a complaint are also
+ * recorded on the matching ping (delivery = delivered / bounced), so "accepted
+ * by the provider" and "delivered" are told apart and a bounced ping is never
+ * counted as an unanswered one. This only happens for events Resend is set to
+ * send; with no `email.delivered` subscription a ping simply stays at `sent`.
  */
 
 export const dynamic = 'force-dynamic';
@@ -25,6 +31,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import { createGuardedResend } from '@/lib/email/recipient-guard';
 import { addSuppressions } from '@/lib/email/suppression';
+import { recordPingDeliveryEvent } from '@/lib/availability/ping-engine';
 import { captureError } from '@/lib/sentry';
 
 // Lazy: `new Resend(undefined)` throws, and this module is imported at build
@@ -40,6 +47,7 @@ type ResendWebhookEvent = {
   data?: {
     to?: string | string[];
     email?: string;
+    subject?: string;
     bounce?: { type?: string; subType?: string; message?: string };
   };
 };
@@ -98,6 +106,12 @@ export async function POST(request: NextRequest) {
         await addSuppressions(recipients, 'bounce', 'resend-webhook');
         console.warn(`[Resend webhook] ${bounceType || 'hard'} bounce → suppressed ${recipients.length}: ${recipients.join(', ')}`);
       }
+    }
+    // Availability pings: record what the provider says happened after it accepted the message.
+    const softBounce = type === 'email.bounced' && (event.data?.bounce?.type || '').toLowerCase() === 'transient';
+    const pingKind = type === 'email.delivered' ? 'delivered' : (type === 'email.bounced' && !softBounce) || type === 'email.complained' ? 'bounced' : null;
+    if (pingKind && recipients.length) {
+      await recordPingDeliveryEvent({ recipients, subject: event.data?.subject, kind: pingKind });
     }
     // All events (incl. delivered/opened/clicked/soft-bounce) acknowledge 200.
     return NextResponse.json({ ok: true });

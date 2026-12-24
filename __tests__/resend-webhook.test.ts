@@ -13,11 +13,14 @@ const verify = jest.fn();
 jest.mock('resend', () => ({ Resend: jest.fn().mockImplementation(() => ({ webhooks: { verify } })) }));
 jest.mock('@/lib/email/suppression', () => ({ addSuppressions: jest.fn() }));
 jest.mock('@/lib/sentry', () => ({ captureError: jest.fn() }));
+jest.mock('@/lib/availability/ping-engine', () => ({ recordPingDeliveryEvent: jest.fn() }));
 
 import { POST } from '@/app/api/webhooks/resend/route';
 import { addSuppressions } from '@/lib/email/suppression';
+import { recordPingDeliveryEvent } from '@/lib/availability/ping-engine';
 
 const addMock = addSuppressions as jest.Mock;
+const pingEvent = recordPingDeliveryEvent as jest.Mock;
 
 function req(body: unknown, headers: Record<string, string> = {}): NextRequest {
   return new NextRequest('http://localhost/api/webhooks/resend', {
@@ -34,6 +37,38 @@ beforeEach(() => {
   addMock.mockResolvedValue(1 as never);
 });
 afterAll(() => { process.env = OLD_ENV; });
+
+describe('POST /api/webhooks/resend: availability ping delivery reports', () => {
+  it('records a delivery report on the matching ping and suppresses no one', async () => {
+    const event = { type: 'email.delivered', data: { to: ['admissions@home.test'], subject: 'Open beds this week at Maple Grove?' } };
+    verify.mockReturnValue(event);
+    const res = await POST(req(event));
+    expect(res.status).toBe(200);
+    expect(pingEvent).toHaveBeenCalledWith({ recipients: ['admissions@home.test'], subject: 'Open beds this week at Maple Grove?', kind: 'delivered' });
+    expect(addMock).not.toHaveBeenCalled();
+  });
+
+  it('records a hard bounce and a complaint as bounced; a soft bounce and other events as nothing', async () => {
+    for (const event of [
+      { type: 'email.bounced', data: { to: ['bad@home.test'], subject: 'Open beds this week at Maple Grove?', bounce: { type: 'Permanent' } } },
+      { type: 'email.complained', data: { to: 'bad@home.test', subject: 'Open beds this week at Maple Grove?' } },
+    ]) {
+      verify.mockReturnValue(event);
+      await POST(req(event));
+    }
+    expect(pingEvent.mock.calls.map((c) => (c[0] as { kind: string }).kind)).toEqual(['bounced', 'bounced']);
+    pingEvent.mockClear();
+    for (const event of [
+      { type: 'email.bounced', data: { to: ['temp@home.test'], subject: 'Open beds this week at Maple Grove?', bounce: { type: 'Transient' } } },
+      { type: 'email.opened', data: { to: ['a@home.test'], subject: 'Open beds this week at Maple Grove?' } },
+      { type: 'email.sent', data: { to: ['a@home.test'], subject: 'Open beds this week at Maple Grove?' } },
+    ]) {
+      verify.mockReturnValue(event);
+      expect((await POST(req(event))).status).toBe(200);
+    }
+    expect(pingEvent).not.toHaveBeenCalled();
+  });
+});
 
 describe('POST /api/webhooks/resend', () => {
   it('suppresses a hard bounce', async () => {

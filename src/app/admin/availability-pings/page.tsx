@@ -25,15 +25,27 @@ type Row = {
   /** Opted in + email + claimed (or admin-call opt-in) → will be pinged when PING_ENABLED is set (W5-5). */
   eligible?: boolean;
 };
-type Data = { rows: Row[]; counts: Record<string, number>; generatedAt: string };
+type Data = { rows: Row[]; counts: Record<string, number>; generatedAt: string; sending?: { enabled: boolean; testRecipients: number | null } };
 
 const fmt = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString() : '—');
 const STATE_STYLE: Record<string, string> = {
   sent: 'bg-primary-50 text-primary-700',
+  not_sent: 'bg-neutral-100 text-neutral-500',
   replied: 'bg-success-50 text-success-700',
   expired: 'bg-amber-100 text-amber-800',
   stop: 'bg-neutral-200 text-neutral-700',
   admin_review: 'bg-error-50 text-error-700',
+};
+
+/** What the stored delivery value means. `sent` is acceptance by the provider, not proof of delivery. */
+const DELIVERY_LABEL: Record<string, string> = {
+  sent: 'accepted by email provider',
+  delivered: 'delivered',
+  bounced: 'bounced',
+  failed: 'send failed',
+  suppressed: 'not sent: address suppressed or blocked',
+  skipped_no_resend: 'not sent: no email provider',
+  skipped_sms_stub: 'not sent: texting not connected',
 };
 
 export default function AvailabilityPingsAdminPage() {
@@ -102,6 +114,13 @@ export default function AvailabilityPingsAdminPage() {
           </a>
         </div>
       </div>
+
+      {data?.sending && data.sending.testRecipients !== null && (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" data-testid="ping-test-mode">
+          <strong>Test-recipient mode is on.</strong> A run emails only the {data.sending.testRecipients} address{data.sending.testRecipients === 1 ? '' : 'es'} in{' '}
+          <code>PING_TEST_RECIPIENTS</code>, and only as contacts of demo listings. No real home is emailed or changed. Remove the setting to go live.
+        </div>
+      )}
 
       {data && (
         <div className="flex flex-wrap gap-3 text-xs text-neutral-600" data-testid="ping-counts">
@@ -174,7 +193,7 @@ export default function AvailabilityPingsAdminPage() {
                     <div className="text-[11px] text-neutral-400">{r.contact.optedIn ? `${r.contact.optedInSource ?? ''} ${fmt(r.contact.optedInAt)}` : r.contact.optedOutAt ? `out ${fmt(r.contact.optedOutAt)}` : ''}</div>
                   </td>
                   <td className="px-4 py-3 text-neutral-700">
-                    {r.lastPing ? (<>{fmt(r.lastPing.sentAt)}<div className="text-[11px] text-neutral-400">{r.lastPing.channel} · {r.lastPing.delivery ?? ''}</div></>) : '—'}
+                    {r.lastPing ? (<>{fmt(r.lastPing.sentAt)}<div className="text-[11px] text-neutral-400">{r.lastPing.channel} · {DELIVERY_LABEL[r.lastPing.delivery ?? ''] ?? r.lastPing.delivery ?? 'not recorded'}</div></>) : '—'}
                   </td>
                   <td className="px-4 py-3">
                     {r.lastPing ? (

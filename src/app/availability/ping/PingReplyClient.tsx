@@ -1,9 +1,12 @@
 'use client';
 
 /**
- * One-tap reply UI for /availability/ping. If the link carried a reply it is
+ * One-tap reply UI for /availability/ping. If the link carried a NUMBER it is
  * submitted on mount (one tap for a human; a GET prefetch by a mail gateway
- * never changes anything). Otherwise: 0–5 buttons, a number box, and STOP.
+ * never changes anything). A STOP link is never submitted on mount: opting out
+ * takes a tap on the confirm button, so a gateway that opens (or even renders)
+ * every link in a message cannot unsubscribe a home. Otherwise: 0–5 buttons, a
+ * number box, and STOP.
  */
 
 import { useEffect, useRef, useState } from 'react';
@@ -20,6 +23,11 @@ export default function PingReplyClient({ token, facilityName, initialReply }: {
   const [other, setOther] = useState('');
   const [hydrated, setHydrated] = useState(false);
   const fired = useRef(false);
+  const linkedReply = (initialReply ?? '').trim();
+  /** Only a bare count is applied straight from the link. */
+  const autoSubmit = /^\d{1,3}$/.test(linkedReply);
+  /** A stop link opens on the confirm step. Anything else that is not a count just shows the form. */
+  const [confirmStop, setConfirmStop] = useState(/^(stop|stop ?all|unsubscribe|cancel|end|quit|opt ?out|remove me)\.?$/i.test(linkedReply));
 
   async function submit(reply: string) {
     setBusy(true);
@@ -40,9 +48,9 @@ export default function PingReplyClient({ token, facilityName, initialReply }: {
 
   useEffect(() => {
     setHydrated(true);
-    if (initialReply && !fired.current) {
+    if (autoSubmit && !fired.current) {
       fired.current = true;
-      void submit(initialReply);
+      void submit(linkedReply);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -87,9 +95,30 @@ export default function PingReplyClient({ token, facilityName, initialReply }: {
     );
   }
 
-  if (initialReply && busy) {
+  if (autoSubmit && busy) {
     return (
       <p className="text-center text-neutral-600" data-testid="ping-saving">Saving your reply for {facilityName}…</p>
+    );
+  }
+
+  if (confirmStop) {
+    return (
+      <div className="text-center" data-testid="ping-stop-confirm-view" data-hydrated={hydrated ? 'true' : 'false'}>
+        <h2 className="text-lg font-semibold text-neutral-900">Stop the weekly availability email?</h2>
+        <p className="mt-2 text-sm text-neutral-600">You will no longer get the weekly question for {facilityName}. Your listing stays up.</p>
+        <button
+          type="button"
+          disabled={busy || !hydrated}
+          onClick={() => void submit('STOP')}
+          className="mt-5 w-full rounded-lg bg-primary-600 py-3 text-white font-semibold hover:bg-primary-700 disabled:opacity-50"
+          data-testid="ping-stop-confirm"
+        >
+          Yes, stop these emails
+        </button>
+        <button type="button" disabled={busy} onClick={() => setConfirmStop(false)} className="mt-3 w-full text-sm text-neutral-500 hover:text-neutral-700" data-testid="ping-stop-cancel">
+          No, keep them
+        </button>
+      </div>
     );
   }
 
@@ -132,7 +161,7 @@ export default function PingReplyClient({ token, facilityName, initialReply }: {
           Save
         </button>
       </form>
-      <button type="button" disabled={busy || !hydrated} onClick={() => void submit('STOP')} className="mt-6 w-full text-xs text-neutral-400 hover:text-neutral-600" data-testid="ping-stop">
+      <button type="button" disabled={busy || !hydrated} onClick={() => setConfirmStop(true)} className="mt-6 w-full text-xs text-neutral-400 hover:text-neutral-600" data-testid="ping-stop">
         Stop these pings (opt out)
       </button>
     </div>
