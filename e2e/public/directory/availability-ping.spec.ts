@@ -239,7 +239,9 @@ test.describe('@critical one-tap availability ping', () => {
     const admin = await login(browser, ADMIN);
     const list = await getJson(admin, '/api/admin/availability-pings');
     const row = (list.json.rows as any[]).find((x) => x.homeId === ids[H.expire]);
-    expect(row.lastPing.state === 'expired' || row.lastPing.state === 'sent').toBe(true);
+    // The same run may have re-pinged the home. With no email provider in e2e that
+    // new ping is recorded as not sent (it was `sent` before delivery was tracked).
+    expect(['expired', 'sent', 'not_sent']).toContain(row.lastPing.state);
     const csv = await getJson(admin, '/api/admin/availability-pings?format=call-list');
     expect(csv.status).toBe(200);
     expect(csv.type).toContain('text/csv');
