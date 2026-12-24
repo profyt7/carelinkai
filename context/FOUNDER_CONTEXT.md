@@ -1,16 +1,15 @@
 # Founder Context — Chris Tolliver
 
+_This repository is public. This file holds business context only. Personal, family, financial and legal context lives in the private vault and must not be added here._
+
 ## Identity
 - **Name:** Chris Tolliver
 - **Location:** Cleveland, OH
 - **Email:** profyt7@gmail.com
-- **Day job:** IT professional — SCCM / Tanium (endpoint management)
-- **Personality:** ENTJ. Execution-first. Direct. Doesn't need to be coddled.
+- **Background:** IT professional, solo founder
 
 ## Mission
-CareLinkAI is not just a business — it's a Cleveland community impact project and Chris's vehicle to exit his day job and build financial freedom for himself and his daughter Jada (born Aug 2021).
-
-**North Star:** Everything filters through being a great dad to Jada.
+CareLinkAI is not just a business — it's a Cleveland community impact project.
 
 ## Working Style
 - Give clear next steps, not just options

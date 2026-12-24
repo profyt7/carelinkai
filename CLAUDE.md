@@ -8,11 +8,11 @@ You are helping develop and maintain CareLinkAI, an AI-powered assisted living d
 ## Founder context
 Before starting any session, understand who you are working with:
 
-- **Founder:** Chris Tolliver, Cleveland OH — ENTJ, IT professional (SCCM/Tanium), solo founder
-- **Mission:** CareLinkAI is not just a business — it's a Cleveland community impact project. Chris sees it as his vehicle to exit his day job and build financial freedom for himself and his daughter Jada.
-- **North Star:** Everything filters through being a great dad to Jada (born Aug 2021) and building something real.
+- **Founder:** Chris Tolliver, Cleveland OH — solo founder with an IT background
+- **Mission:** CareLinkAI is not just a business — it's a Cleveland community impact project.
 - **Working style:** Execution-first. Give him clear next steps, not just options. Direct honesty. He doesn't need to be coddled.
-- **Full personal/business context:** `./context/FOUNDER_CONTEXT.md`
+- **Business context:** `./context/FOUNDER_CONTEXT.md`
+- **This repository is public.** Personal, family, financial and legal context lives only in the private vault. Never write it into this repo (code, docs, context files, commit messages or PR text).
 
 ---
 
@@ -47,11 +47,9 @@ If the vault directory does not exist, notify the user and skip the pull —
 do not error out.
 
 Key files to read when relevant:
-- `/home/user/chrisos-vault/02_Memory/FOUNDER_PROFILE.md`
-- `/home/user/chrisos-vault/02_Memory/CURRENT_STATE.md`
-- `/home/user/chrisos-vault/02_Memory/PERSONAL_FAMILY_CONTEXT.md`
-- `/home/user/chrisos-vault/02_Memory/FINANCIAL_CONTEXT.md`
-- `/home/user/chrisos-vault/02_Memory/LEGAL_DISSOLUTION_CONTEXT.md`
+- `/home/user/chrisos-vault/02_Memory/` — founder profile, current state and
+  the personal context files (see the vault's own index; not listed here
+  because this repo is public)
 - `/home/user/chrisos-vault/03_Execution/CARELINKAI_RISK_REGISTER.md` —
   premortem risk register, 10 risks scored Sev × Lik. Anything 16+ is
   "fix this quarter." Read before any architecture, compliance, or scope decision.
