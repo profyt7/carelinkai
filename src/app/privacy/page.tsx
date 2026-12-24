@@ -188,7 +188,7 @@ export default function PrivacyPolicyPage() {
               </div>
 
               <p className="text-slate-600 leading-relaxed mt-4">
-                To exercise these rights, contact us at <a href="mailto:privacy@getcarelinkai.com" className="text-secondary-500 hover:underline">privacy@getcarelinkai.com</a>.
+                To exercise these rights, contact us at <a href={COMPANY_MAILTO} className="text-secondary-500 hover:underline">{COMPANY_EMAIL}</a>.
               </p>
             </section>
 

@@ -33,4 +33,9 @@ describe('/privacy claims', () => {
   it('names a privacy contact instead of a compliance officer', () => {
     expect(html).toContain('Privacy contact: Chris Tolliver, Founder');
   });
+
+  it('publishes only the confirmed company mailbox', () => {
+    // privacy@getcarelinkai.com comes back once that mailbox is confirmed to receive mail.
+    expect(html).not.toContain('privacy@getcarelinkai.com');
+  });
 });
