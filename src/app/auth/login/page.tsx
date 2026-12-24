@@ -177,7 +177,7 @@ export default function LoginPage() {
             <ul className="mt-10 space-y-3">
               {[
                 "Personalized AI-powered care matching",
-                "HIPAA-aligned secure platform",
+                "Two-factor sign-in for sensitive records",
                 "Streamlined placement process",
                 "Comprehensive care management tools",
               ].map((item) => (

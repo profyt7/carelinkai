@@ -55,7 +55,9 @@ describe('1. copy says what is true today', () => {
     // …they live in the "What we verify" strip right under it.
     const trust = home.slice(home.indexOf('data-testid="hero-trust-panel"'), home.indexOf('data-testid="home-concierge-section"'));
     expect(trust).toContain('We&apos;re confirming open beds, starting prices and Medicaid waiver status directly with communities, and we show you exactly what&apos;s verified and when.');
-    expect(trust).toContain('Built with HIPAA-aligned safeguards.');
+    expect(trust).toContain('Protected with encryption in transit, access controls and audit logging.');
+    // Claims the site cannot back up stay out of the homepage (plan item A2).
+    expect(home).not.toMatch(/HIPAA|at rest|AES-256/);
     // The page title / description keep "assisted living" and "Cleveland" (they never led with the old headline).
     const meta = read('src/app/page.tsx');
     expect(meta).toContain("'Cleveland Assisted Living, Every Fact Labeled | CareLinkAI'");

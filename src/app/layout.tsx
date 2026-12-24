@@ -46,7 +46,6 @@ export const metadata: Metadata = {
     "elderly care",
     "family portal",
     "care matching",
-    "HIPAA-aligned safeguards",
   ],
   authors: [{ name: "CareLinkAI Team" }],
   creator: "CareLinkAI",
