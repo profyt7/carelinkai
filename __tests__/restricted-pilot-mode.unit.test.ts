@@ -57,6 +57,7 @@ import { POST as dpTourPost } from '@/app/api/discharge-planner/concierge/[id]/t
 import { GET as dpRequestsGet, PATCH as dpRequestsPatch } from '@/app/api/discharge-planner/requests/route';
 import { GET as dpHistoryGet } from '@/app/api/discharge-planner/history/route';
 import { GET as dpDashboardGet } from '@/app/api/discharge-planner/dashboard/route';
+import { GET as dpAnalyticsGet } from '@/app/api/discharge-planner/analytics/route';
 import { POST as conciergeRequestPost } from '@/app/api/concierge/request/route';
 import { GET as upsellGet } from '@/app/api/family/concierge-upsell/route';
 import { runConciergeOrderSweep, sendPaymentLink } from '@/lib/concierge/pay-when-ready';
@@ -173,6 +174,7 @@ describe('ON: the older planner portal refuses on the server before the session 
     ['PATCH requests', () => dpRequestsPatch(req('/api/discharge-planner/requests', 'PATCH', {}))],
     ['GET history', () => dpHistoryGet(req('/api/discharge-planner/history'))],
     ['GET dashboard', () => dpDashboardGet(req('/api/discharge-planner/dashboard'))],
+    ['GET analytics', () => dpAnalyticsGet(req('/api/discharge-planner/analytics'))],
   ];
   it.each(calls)('%s → 403 RESTRICTED_PILOT_MODE, no session read', async (_name, call) => {
     state.row = { value: true };
@@ -199,6 +201,7 @@ describe('every handler in the older planner portal starts with the gate', () =>
     'src/app/api/discharge-planner/requests/route.ts',
     'src/app/api/discharge-planner/history/route.ts',
     'src/app/api/discharge-planner/dashboard/route.ts',
+    'src/app/api/discharge-planner/analytics/route.ts',
   ];
   it.each(files)('%s', (f) => {
     const src = read(f);
@@ -209,7 +212,7 @@ describe('every handler in the older planner portal starts with the gate', () =>
       expect(after.replace(/\s*\/\/[^\n]*\n/g, '\n').trim().startsWith("const closed = await restrictedPilotResponse('planner_portal');")).toBe(true);
     }
   });
-  it.each(['search', 'requests', 'history', 'concierge'])('the /discharge-planner/%s page redirects to /request while the mode is on', (dir) => {
+  it.each(['search', 'requests', 'history', 'concierge', 'analytics'])('the /discharge-planner/%s page redirects to /request while the mode is on', (dir) => {
     const src = read(`src/app/discharge-planner/${dir}/layout.tsx`);
     expect(src).toContain("if (await isRestrictedPilotMode()) redirect('/request');");
   });

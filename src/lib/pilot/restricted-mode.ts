@@ -4,9 +4,10 @@
  * One SystemSettings row (no env var, so switching it never needs a Render change).
  * While it is ON the product is narrowed to the free planner pilot:
  *   - the older signed-in planner portal (free-text AI search, patient intake, case
- *     lists) refuses every request on the server;
- *   - Family Concierge takes no new requests and sends no payment link, configured
- *     or pasted;
+ *     lists, analytics) refuses every request on the server;
+ *   - Family Concierge takes no new requests and sends no payment link or reminder,
+ *     configured or pasted. One thing still runs for existing orders: an unpaid order
+ *     expires 14 days after its payment link went out (an admin can reopen it);
  *   - a discharge planner cannot self-register (planners come in through /request);
  *   - the homepage hides the paused offers.
  * Nothing is deleted: existing rows stay, and turning the mode OFF restores all of it.

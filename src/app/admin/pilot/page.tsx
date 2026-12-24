@@ -65,8 +65,8 @@ function RestrictedModeCard() {
             {restricted ? 'On' : 'Off'}
           </p>
           <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-neutral-600">
-            <li>The older signed-in planner portal (AI search, patient intake, case lists) is refused on the server.</li>
-            <li>Family Concierge takes no new requests and sends no payment link or reminder.</li>
+            <li>The older signed-in planner portal (AI search, patient intake, case lists, analytics) is refused on the server.</li>
+            <li>Family Concierge takes no new requests and sends no payment link or reminder. Unpaid orders still expire 14 days after their payment link went out, so check open orders before turning this on.</li>
             <li>Discharge planners cannot self-register. They use <code>/request</code>.</li>
             <li>The homepage hides the concierge, Provider Boost, caregiver and affiliate offers.</li>
           </ul>
