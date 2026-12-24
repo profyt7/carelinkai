@@ -8,6 +8,13 @@
  *  - the shortlist stays hidden from the family before payment.
  *  - sweep: ONE reminder at 3 days; EXPIRED at 14 days + admin email (no more family emails); reopen works.
  */
+// Restricted pilot mode is OFF here; its gates have their own suite (restricted-pilot-mode.unit.test.ts).
+jest.mock('@/lib/pilot/restricted-mode', () => ({
+  isRestrictedPilotMode: jest.fn(async () => false),
+  restrictedPilotResponse: jest.fn(async () => null),
+  RESTRICTED_PILOT_CODE: 'RESTRICTED_PILOT_MODE',
+  RESTRICTED_PILOT_MESSAGES: { planner_portal: '', family_concierge: '', planner_signup: '' },
+}));
 jest.mock('@/lib/prisma', () => {
   const p: any = {
     conciergeOrder: { findUnique: jest.fn(), update: jest.fn().mockResolvedValue({}), findMany: jest.fn().mockResolvedValue([]), updateMany: jest.fn().mockResolvedValue({ count: 1 }) },

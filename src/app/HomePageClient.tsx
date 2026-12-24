@@ -65,6 +65,7 @@ export default function HomePage({
   operatorPlansOn = false,
   complianceKitsOn = false,
   caregiverProOn = false,
+  restrictedPilot = false,
   tourVideo = null,
 }: {
   providerListingOn?: boolean;
@@ -74,6 +75,8 @@ export default function HomePage({
   operatorPlansOn?: boolean;
   complianceKitsOn?: boolean;
   caregiverProOn?: boolean;
+  /** Restricted pilot mode (admin setting): hides the paused offers. */
+  restrictedPilot?: boolean;
   /** Self-hosted narrated tour (public/demo/tour.mp4, read on the server); none → no video, button or modal. */
   tourVideo?: TourVideoData | null;
 } = {}) {
@@ -357,6 +360,7 @@ export default function HomePage({
       </section>
 
       {/* 1b. FAMILY CONCIERGE (sprint W5-3, G1) — between hero/search and the directory. Renders logged-out. */}
+      {!restrictedPilot && (
       <section className="py-14 bg-primary-50 border-y border-primary-100" data-testid="home-concierge-section">
         <div className="max-w-7xl mx-auto px-4 md:px-6">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-5 lg:items-center">
@@ -392,6 +396,7 @@ export default function HomePage({
           </div>
         </div>
       </section>
+      )}
 
       {/* 2. VALUE PROPOSITION SECTION */}
       <section className="py-16 bg-white">
@@ -730,9 +735,9 @@ export default function HomePage({
           {/* 4 cards: 2×2 at md, 4-up at lg. 5 (Providers on): 2+2+1 at md, 3+2 from lg (max-w-7xl is too narrow for 5-up); rows centered, no card stretched alone. */}
           <div
             data-testid="how-it-works-cards"
-            data-cards={providerListingOn ? 5 : 4}
+            data-cards={(providerListingOn ? 5 : 4) - (restrictedPilot ? 1 : 0)}
             className={`flex flex-wrap justify-center gap-8 [&>*]:w-full md:[&>*]:w-[calc((100%-2rem)/2)] ${
-              providerListingOn ? 'lg:[&>*]:w-[calc((100%-4rem)/3)]' : 'lg:[&>*]:w-[calc((100%-6rem)/4)]'
+              providerListingOn !== restrictedPilot ? 'lg:[&>*]:w-[calc((100%-4rem)/3)]' : 'lg:[&>*]:w-[calc((100%-6rem)/4)]'
             }`}
           >
             {/* For Families */}
@@ -822,6 +827,7 @@ export default function HomePage({
             </div>
 
             {/* For Caregivers */}
+            {!restrictedPilot && (
             <div className="bg-gradient-to-br from-primary-50 to-white p-6 rounded-2xl border border-primary-500/20">
               <div className="text-center mb-6">
                 <div className="inline-flex h-16 w-16 rounded-full bg-gradient-to-br from-primary-500 to-secondary-500 items-center justify-center mb-4">
@@ -862,6 +868,7 @@ export default function HomePage({
                 </div>
               </div>
             </div>
+            )}
             
             {/* For Healthcare Pros */}
             <div className="bg-gradient-to-br from-secondary-50 to-white p-6 rounded-2xl border border-secondary-500/20">
@@ -977,6 +984,7 @@ export default function HomePage({
             >
               🏢 Care Home Operators
             </button>
+            {!restrictedPilot && (
             <button
               onClick={() => setActiveBenefitTab('caregivers')}
               className={`px-5 py-2.5 rounded-lg font-semibold transition-all text-sm ${
@@ -987,6 +995,7 @@ export default function HomePage({
             >
               🩺 Caregivers
             </button>
+            )}
             <button
               onClick={() => setActiveBenefitTab('healthcare')}
               className={`px-5 py-2.5 rounded-lg font-semibold transition-all text-sm ${
@@ -1007,6 +1016,7 @@ export default function HomePage({
             >
               🚐 Service Providers
             </button>
+            {!restrictedPilot && (
             <button
               onClick={() => setActiveBenefitTab('affiliates')}
               className={`px-5 py-2.5 rounded-lg font-semibold transition-all text-sm ${
@@ -1017,6 +1027,7 @@ export default function HomePage({
             >
               🤝 Affiliates
             </button>
+            )}
           </div>
           
           {/* Tab Content */}
@@ -1151,7 +1162,7 @@ export default function HomePage({
               </div>
             )}
             
-            {activeBenefitTab === 'caregivers' && (
+            {!restrictedPilot && activeBenefitTab === 'caregivers' && (
               <div>
               <div className="mb-8 bg-success-50 border border-success-200 rounded-xl px-6 py-4 flex items-start gap-3">
                 <FiCheck className="text-success-600 flex-shrink-0 text-xl mt-0.5" />
@@ -1285,7 +1296,7 @@ export default function HomePage({
                   </div>
                   <div className="text-sm text-neutral-500 mt-1">Full access to AI placement search — no subscription, no credit card.</div>
                 </div>
-                <Link href="/auth/register?role=discharge_planner" className="bg-gradient-to-r from-secondary-500 to-primary-500 text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity whitespace-nowrap shadow-lg">
+                <Link href={restrictedPilot ? '/request' : '/auth/register?role=discharge_planner'} className="bg-gradient-to-r from-secondary-500 to-primary-500 text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity whitespace-nowrap shadow-lg">
                   Get Free Access →
                 </Link>
               </div>
@@ -1363,7 +1374,7 @@ export default function HomePage({
               </div>
             )}
 
-            {activeBenefitTab === 'affiliates' && (
+            {!restrictedPilot && activeBenefitTab === 'affiliates' && (
               <div>
                 <div className="mb-6 p-4 bg-secondary-50 border border-secondary-200 rounded-xl flex items-start gap-3">
                   <FiHeart className="text-secondary-500 mt-0.5 flex-shrink-0" />
@@ -1484,9 +1495,11 @@ export default function HomePage({
                   <Link href="/auth/register?role=family" className="bg-success-600 hover:bg-success-700 text-white px-6 py-3 rounded-lg font-semibold text-center transition-colors shadow-md whitespace-nowrap">
                     I&apos;m a Family →
                   </Link>
+                  {!restrictedPilot && (
                   <Link href="/auth/register?role=caregiver" className="bg-white hover:bg-success-50 text-success-700 border-2 border-success-400 px-6 py-3 rounded-lg font-semibold text-center transition-colors whitespace-nowrap">
                     I&apos;m a Caregiver →
                   </Link>
+                  )}
                 </div>
               </div>
             </div>
@@ -1626,7 +1639,7 @@ export default function HomePage({
               <p className="text-neutral-600 text-sm leading-relaxed max-w-xl mx-auto mb-5">
                 Hospital social workers and case managers get full access to AI placement search, multi-facility requests, bed availability marked verified or unverified, and placement history &amp; analytics — at no cost, with HIPAA-aligned safeguards.
               </p>
-              <Link href="/auth/register?role=discharge_planner" className="inline-block bg-gradient-to-r from-secondary-500 to-primary-500 text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity shadow-lg">
+              <Link href={restrictedPilot ? '/request' : '/auth/register?role=discharge_planner'} className="inline-block bg-gradient-to-r from-secondary-500 to-primary-500 text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity shadow-lg">
                 Get Free Access
               </Link>
             </div>
@@ -1918,6 +1931,7 @@ export default function HomePage({
             </motion.div>
 
             {/* FAQ 10 */}
+            {!restrictedPilot && (
             <motion.div className="bg-neutral-50 rounded-xl border border-neutral-200 overflow-hidden" initial={false}>
               <button onClick={() => toggleFaq(9)} className="w-full px-6 py-5 flex items-center justify-between text-left hover:bg-neutral-100 transition-colors">
                 <span className="font-bold text-lg text-neutral-900">Can operators hire caregivers directly from the marketplace?</span>
@@ -1931,8 +1945,10 @@ export default function HomePage({
                 )}
               </AnimatePresence>
             </motion.div>
+            )}
 
             {/* FAQ 11 */}
+            {!restrictedPilot && (
             <motion.div className="bg-neutral-50 rounded-xl border border-neutral-200 overflow-hidden" initial={false}>
               <button onClick={() => toggleFaq(10)} className="w-full px-6 py-5 flex items-center justify-between text-left hover:bg-neutral-100 transition-colors">
                 <span className="font-bold text-lg text-neutral-900">How does the affiliate referral program work?</span>
@@ -1946,6 +1962,7 @@ export default function HomePage({
                 )}
               </AnimatePresence>
             </motion.div>
+            )}
 
             {/* FAQ 12 */}
             <motion.div className="bg-neutral-50 rounded-xl border border-neutral-200 overflow-hidden" initial={false}>
@@ -1966,7 +1983,7 @@ export default function HomePage({
       </section>
 
       {/* 9. GET STARTED ON YOUR OWN (OL-248 h) — replaces the demo-request form: the 90-second tour first, then role links. */}
-      <GetStartedPanel tourVideo={tourVideo} providerListingOn={providerListingOn} />
+      <GetStartedPanel tourVideo={tourVideo} providerListingOn={providerListingOn} restrictedPilot={restrictedPilot} />
 
       {/* 10. FINAL CTA SECTION */}
       <section className="py-20 bg-gradient-to-br from-primary-500 to-secondary-500 relative overflow-hidden">

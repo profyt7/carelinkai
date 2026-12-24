@@ -22,6 +22,7 @@ import { UserRole } from '@prisma/client';
 import type { PayerSource } from '@prisma/client';
 import { requireRole } from '@/lib/auth-utils';
 import { prisma } from '@/lib/prisma';
+import { isRestrictedPilotMode } from '@/lib/pilot/restricted-mode';
 import { ACTIVE_ORDER_STATUSES, isDismissed, upsellCardForLane } from '@/lib/concierge/offer';
 
 async function lastPayerSource(userId: string, email: string | null): Promise<PayerSource | null> {
@@ -54,6 +55,8 @@ export async function GET() {
   } catch {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
+  // Restricted pilot mode: the paid concierge is paused, so the dashboard shows no concierge card.
+  if (await isRestrictedPilotMode()) return NextResponse.json({ card: null, lane: null });
   const [family, dbUser] = await Promise.all([
     prisma.family.findUnique({ where: { userId: user.id }, select: { conciergeUpsellDismissedAt: true } }),
     prisma.user.findUnique({ where: { id: user.id }, select: { email: true } }),

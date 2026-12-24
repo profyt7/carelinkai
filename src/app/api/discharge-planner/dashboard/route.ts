@@ -7,11 +7,15 @@ export const dynamic = "force-dynamic";
 
 import { NOT_UNCONFIRMED } from '@/lib/pilot/unconfirmed';
 import { NextRequest, NextResponse } from "next/server";
+import { restrictedPilotResponse } from '@/lib/pilot/restricted-mode';
 import { prisma } from "@/lib/prisma";
 import { requireAuth, requireRole, phiStepUpResponse } from "@/lib/auth-utils";
 import { UserRole } from "@prisma/client";
 
 export async function GET(request: NextRequest) {
+  // Restricted pilot mode: the older planner portal is closed on the server (no session, body or database read).
+  const closed = await restrictedPilotResponse('planner_portal');
+  if (closed) return closed;
   console.log("📊 [DP-DASHBOARD] Dashboard request received");
 
   try {

@@ -6,6 +6,13 @@
  *  - set each home's availability label (default unconfirmed unless currently verified);
  * and once the shortlist is saved, "Send payment link" works. The shortlist stays hidden until paid + released.
  */
+// Restricted pilot mode is OFF here; its gates have their own suite (restricted-pilot-mode.unit.test.ts).
+jest.mock('@/lib/pilot/restricted-mode', () => ({
+  isRestrictedPilotMode: jest.fn(async () => false),
+  restrictedPilotResponse: jest.fn(async () => null),
+  RESTRICTED_PILOT_CODE: 'RESTRICTED_PILOT_MODE',
+  RESTRICTED_PILOT_MESSAGES: { planner_portal: '', family_concierge: '', planner_signup: '' },
+}));
 import { NextRequest } from 'next/server';
 
 const db: { search: any; homes: any[]; order: any } = { search: null, homes: [], order: null };

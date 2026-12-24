@@ -34,6 +34,7 @@ import { verifyClaimToken } from '@/lib/claim-token';
 import { errorSummary } from '@/lib/log-safe';
 import { PROVIDER_CATEGORY_VALUES } from '@/lib/providers/categories';
 import { rateLimit } from '@/lib/rate-limit';
+import { RESTRICTED_PILOT_CODE, RESTRICTED_PILOT_MESSAGES, restrictedPilotResponse } from '@/lib/pilot/restricted-mode';
 
 
 // Constants
@@ -193,6 +194,18 @@ export async function POST(request: NextRequest) {
       claimIntent,
       serviceTypes,
     } = validationResult.data;
+
+    // Restricted pilot mode: planners come in through /request, so a discharge planner cannot
+    // self-register. Checked before any database write; other roles are unaffected.
+    if (role === 'DISCHARGE_PLANNER') {
+      const closed = await restrictedPilotResponse('planner_signup');
+      if (closed) {
+        return NextResponse.json(
+          { success: false, message: RESTRICTED_PILOT_MESSAGES.planner_signup, code: RESTRICTED_PILOT_CODE },
+          { status: 403 },
+        );
+      }
+    }
     
     // Normalize email to lowercase
     const normalizedEmail = email.toLowerCase();

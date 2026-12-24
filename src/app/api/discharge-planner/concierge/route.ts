@@ -16,6 +16,7 @@ export const dynamic = 'force-dynamic';
 
 import { NOT_UNCONFIRMED } from '@/lib/pilot/unconfirmed';
 import { NextRequest, NextResponse } from 'next/server';
+import { restrictedPilotResponse } from '@/lib/pilot/restricted-mode';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { requireRole, phiStepUpResponse } from '@/lib/auth-utils';
@@ -49,6 +50,9 @@ const submitSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  // Restricted pilot mode: the older planner portal is closed on the server (no session, body or database read).
+  const closed = await restrictedPilotResponse('planner_portal');
+  if (closed) return closed;
   try {
     const user = await requireRole([UserRole.DISCHARGE_PLANNER, UserRole.ADMIN]);
     // Patient case data is PHI: a DP without 2FA is sent to setup first (step-up).
@@ -135,6 +139,9 @@ export async function POST(request: NextRequest) {
 }
 
 export async function GET() {
+  // Restricted pilot mode: the older planner portal is closed on the server (no session, body or database read).
+  const closed = await restrictedPilotResponse('planner_portal');
+  if (closed) return closed;
   try {
     const user = await requireRole([UserRole.DISCHARGE_PLANNER, UserRole.ADMIN]);
     // Patient case data is PHI: a DP without 2FA is sent to setup first (step-up).

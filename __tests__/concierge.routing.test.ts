@@ -10,6 +10,13 @@
  *    — structurally impossible to leak patient data.
  */
 
+// Restricted pilot mode is OFF here; its gates have their own suite (restricted-pilot-mode.unit.test.ts).
+jest.mock('@/lib/pilot/restricted-mode', () => ({
+  isRestrictedPilotMode: jest.fn(async () => false),
+  restrictedPilotResponse: jest.fn(async () => null),
+  RESTRICTED_PILOT_CODE: 'RESTRICTED_PILOT_MODE',
+  RESTRICTED_PILOT_MESSAGES: { planner_portal: '', family_concierge: '', planner_signup: '' },
+}));
 jest.mock('@/lib/auth-utils', () => ({ requireRole: jest.fn(), phiStepUpResponse: () => null }));
 jest.mock('@/lib/prisma', () => {
   // Sprint W5-1: writes now commit alongside an EntityEvent row inside

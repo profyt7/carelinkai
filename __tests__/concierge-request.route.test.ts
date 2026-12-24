@@ -11,6 +11,13 @@
  *  - honeypot stores nothing; validation 400; no Stripe import in this route.
  */
 
+// Restricted pilot mode is OFF here; its gates have their own suite (restricted-pilot-mode.unit.test.ts).
+jest.mock('@/lib/pilot/restricted-mode', () => ({
+  isRestrictedPilotMode: jest.fn(async () => false),
+  restrictedPilotResponse: jest.fn(async () => null),
+  RESTRICTED_PILOT_CODE: 'RESTRICTED_PILOT_MODE',
+  RESTRICTED_PILOT_MESSAGES: { planner_portal: '', family_concierge: '', planner_signup: '' },
+}));
 import { jest } from '@jest/globals';
 import { NextRequest } from 'next/server';
 
