@@ -9,11 +9,15 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { restrictedPilotResponse } from '@/lib/pilot/restricted-mode';
 import { prisma } from "@/lib/prisma";
 import { requireRole, phiStepUpResponse } from "@/lib/auth-utils";
 import { UserRole } from "@prisma/client";
 
 export async function GET(request: NextRequest) {
+  // Restricted pilot mode: the older planner portal is closed on the server (no session, body or database read).
+  const closed = await restrictedPilotResponse('planner_portal');
+  if (closed) return closed;
   console.log("📋 [DP-REQUESTS] Requests list request received");
 
   try {
@@ -111,6 +115,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
+  // Restricted pilot mode: the older planner portal is closed on the server (no session, body or database read).
+  const closed = await restrictedPilotResponse('planner_portal');
+  if (closed) return closed;
   console.log("📋 [DP-REQUESTS] Update request received");
 
   try {

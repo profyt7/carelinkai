@@ -6,6 +6,7 @@ import { CONCIERGE_FIVE_MISTAKES, CONCIERGE_OFFER } from '@/lib/concierge/offer'
 import { PAGE_META, publicMetadata } from '@/lib/seo/page-meta';
 import { CONCIERGE_FAQ, buildConciergeFaqJsonLd } from '@/lib/concierge/faq';
 import { CARD } from '@/components/site/brand';
+import { isRestrictedPilotModeForPage } from '@/lib/pilot/restricted-mode';
 
 /**
  * Family concierge offer page (sprint W3 item 5 / sprint 3.1; v2 copy OL-165).
@@ -46,7 +47,33 @@ const structuredData = {
   },
 };
 
-export default function ConciergePage() {
+export default async function ConciergePage() {
+  // Restricted pilot mode: Family Concierge is paused. No screener, offer, price or request form is rendered,
+  // and POST /api/concierge/request refuses on the server.
+  if (await isRestrictedPilotModeForPage()) {
+    return (
+      <div className="bg-neutral-50" data-testid="concierge-paused">
+        <section className="max-w-3xl mx-auto px-6 py-20">
+          <h1 className="text-3xl font-bold text-neutral-900">Family Concierge is paused</h1>
+          <p className="mt-4 text-lg text-neutral-700">
+            We are not taking new concierge requests right now. If you already have a request with us, nothing changes
+            and we will be in touch as usual.
+          </p>
+          <p className="mt-4 text-neutral-700">
+            The{' '}
+            <Link href="/cleveland" className="font-semibold text-primary-600 hover:underline">
+              Cleveland directory
+            </Link>{' '}
+            stays free for everyone, with prices and openings labeled as confirmed or not yet checked.
+          </p>
+        </section>
+        <div className="max-w-3xl mx-auto px-6 pb-8 text-sm text-neutral-500" data-testid="page-note">
+          CareLinkAI is not a licensed care provider, broker or insurer. Not medical, legal or financial advice.
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="bg-neutral-50" data-testid="concierge-page">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />

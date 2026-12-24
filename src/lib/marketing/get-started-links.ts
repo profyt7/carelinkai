@@ -12,11 +12,23 @@
  *    (/api/shifts/open is auth-only) and live inventory can't be confirmed from the code, so the label is
  *    "Explore caregiver opportunities", not "Browse open shifts".
  *  - Providers → /auth/register?role=provider, only when PROVIDER_LISTING_ENABLED is on.
+ *
+ * Restricted pilot mode (src/lib/pilot/restricted-mode.ts): planners go to the pilot request form at
+ * /request (the older referral form is closed) and the caregiver link is not shown.
  */
 
 export type GetStartedLink = { key: string; audience: string; label: string; href: string; hint?: string };
 
-export function getStartedLinks(flags: { providerListingOn: boolean }): GetStartedLink[] {
+export function getStartedLinks(flags: { providerListingOn: boolean; restrictedPilot?: boolean }): GetStartedLink[] {
+  if (flags.restrictedPilot) {
+    const pilot: GetStartedLink[] = [
+      { key: 'families', audience: 'Families', label: 'Find care near you', href: '/search' },
+      { key: 'care-homes', audience: 'Care homes', label: 'Claim your free listing', href: '/cleveland/assisted-living', hint: 'Find your community, then choose “Claim this listing.”' },
+      { key: 'discharge-planners', audience: 'Discharge planners', label: 'Request open beds', href: '/request' },
+    ];
+    if (flags.providerListingOn) pilot.push({ key: 'providers', audience: 'Providers', label: 'List your services free', href: '/auth/register?role=provider' });
+    return pilot;
+  }
   const links: GetStartedLink[] = [
     { key: 'families', audience: 'Families', label: 'Find care near you', href: '/search' },
     { key: 'care-homes', audience: 'Care homes', label: 'Claim your free listing', href: '/cleveland/assisted-living', hint: 'Find your community, then choose “Claim this listing.”' },

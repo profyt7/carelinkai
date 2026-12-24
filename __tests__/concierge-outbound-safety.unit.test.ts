@@ -7,6 +7,13 @@
  *  - isTest is set from "+…test…" email tags / "TEST…" names, can be toggled, and is excluded from the monthly cap.
  * Facility senders are mocked; everything else runs the real code.
  */
+// Restricted pilot mode is OFF here; its gates have their own suite (restricted-pilot-mode.unit.test.ts).
+jest.mock('@/lib/pilot/restricted-mode', () => ({
+  isRestrictedPilotMode: jest.fn(async () => false),
+  restrictedPilotResponse: jest.fn(async () => null),
+  RESTRICTED_PILOT_CODE: 'RESTRICTED_PILOT_MODE',
+  RESTRICTED_PILOT_MESSAGES: { planner_portal: '', family_concierge: '', planner_signup: '' },
+}));
 import { NextRequest } from 'next/server';
 
 const db: { search: any; homes: any[]; responses: Map<string, any>; order: any } = { search: null, homes: [], responses: new Map(), order: null };

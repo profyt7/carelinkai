@@ -7,6 +7,7 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { restrictedPilotResponse } from '@/lib/pilot/restricted-mode';
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireRole, phiStepUpResponse } from "@/lib/auth-utils";
@@ -38,6 +39,9 @@ type ParsedCriteria = {
 };
 
 export async function POST(request: NextRequest) {
+  // Restricted pilot mode: the older planner portal is closed on the server (no session, body or database read).
+  const closed = await restrictedPilotResponse('planner_portal');
+  if (closed) return closed;
   console.log("🏥 [DISCHARGE-PLANNER] Search request received");
 
   try {
@@ -51,8 +55,6 @@ export async function POST(request: NextRequest) {
 
     requireAnthropicKey();
     const client = getAnthropicClient();
-
-    console.log("🏥 [DISCHARGE-PLANNER] Processing query:", query);
 
     const searchRecord = await prisma.placementSearch.create({
       data: {
@@ -102,11 +104,11 @@ For careLevel, use ONLY these exact values: INDEPENDENT, ASSISTED, MEMORY_CARE, 
     let parsedCriteria: ParsedCriteria = {};
     try {
       parsedCriteria = JSON.parse(parseJson);
-    } catch (e) {
-      console.error("🏥 [DISCHARGE-PLANNER] ❌ Failed to parse criteria JSON", e);
+    } catch {
+      console.error("🏥 [DISCHARGE-PLANNER] ❌ Failed to parse criteria JSON");
     }
 
-    console.log("🏥 [DISCHARGE-PLANNER] ✅ Parsed criteria:", parsedCriteria);
+    console.log("🏥 [DISCHARGE-PLANNER] ✅ Parsed criteria");
 
     // Stage 2: Query database for matching homes
     console.log("🏥 [DISCHARGE-PLANNER] Stage 2: Querying homes...");
@@ -257,8 +259,8 @@ Consider: timeline urgency/bed availability, care level match, payment type, loc
     let scoringResults: { matches: any[] } = { matches: [] };
     try {
       scoringResults = JSON.parse(scoringJson);
-    } catch (e) {
-      console.error("🏥 [DISCHARGE-PLANNER] ❌ Failed to parse scoring JSON", e);
+    } catch {
+      console.error("🏥 [DISCHARGE-PLANNER] ❌ Failed to parse scoring JSON");
       scoringResults = {
         matches: homes.slice(0, 5).map((h) => ({
           homeId: h.id,
@@ -269,7 +271,7 @@ Consider: timeline urgency/bed availability, care level match, payment type, loc
       };
     }
 
-    console.log("🏥 [DISCHARGE-PLANNER] ✅ Scoring results:", scoringResults);
+    console.log("🏥 [DISCHARGE-PLANNER] ✅ Scoring done");
 
     const matches = (scoringResults.matches ?? [])
       .map((match: any) => {
@@ -341,7 +343,7 @@ Consider: timeline urgency/bed availability, care level match, payment type, loc
     // Everything else (Prisma validation errors, AI/network failures, etc.)
     // is logged server-side only and returned to the client as a generic
     // message — never leak query shape or schema field names to end users.
-    console.error("🏥 [DISCHARGE-PLANNER] ❌ Error:", error);
+    console.error("🏥 [DISCHARGE-PLANNER] ❌ Error:", error instanceof Error ? error.name : "Error");
 
     captureError(error as Error, {
       tags: {

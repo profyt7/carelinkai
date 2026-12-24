@@ -18,6 +18,7 @@ import { sendConciergeFamilyEmail } from '@/lib/email';
 import { conciergeConfirmationEmail } from '@/lib/concierge/family-emails';
 import { NextRequest, NextResponse } from 'next/server';
 import { rateLimit } from '@/lib/rate-limit';
+import { restrictedPilotResponse } from '@/lib/pilot/restricted-mode';
 import { captureError } from '@/lib/sentry';
 import type { PayerSource } from '@/lib/payer/payer-source';
 import { createConciergePageRequest, FreeLaneRefused } from '@/lib/concierge/intake';
@@ -32,6 +33,9 @@ const RATE_LIMIT_PER_10_MIN = 10;
 const limiter = rateLimit({ interval: 10 * 60 * 1000, limit: RATE_LIMIT_PER_10_MIN });
 
 export async function POST(request: NextRequest) {
+  // Restricted pilot mode: Family Concierge takes no new requests (nothing is read or stored).
+  const closed = await restrictedPilotResponse('family_concierge');
+  if (closed) return closed;
   try {
     await limiter.check(RATE_LIMIT_PER_10_MIN, `concierge-request:${clientIp(request)}`);
   } catch {

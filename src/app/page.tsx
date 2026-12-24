@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import HomePageClient from './HomePageClient';
 import { isPaidFeatureEnabled } from '@/lib/billing/paid-features';
 import { loadTourVideo } from '@/lib/marketing/product-tour';
+import { isRestrictedPilotModeForPage } from '@/lib/pilot/restricted-mode';
 
 /**
  * Home page (server shell). The marketing page itself is a large client
@@ -34,12 +35,15 @@ export const metadata: Metadata = {
   },
 };
 
-export default function HomePage() {
+export default async function HomePage() {
+  // Restricted pilot mode (admin setting): the paused offers are not shown. Off by default.
+  const restrictedPilot = await isRestrictedPilotModeForPage();
   // 10/29 provider pricing flags (server-read). Both default off → the persona row is unchanged.
   return (
     <HomePageClient
       providerListingOn={isPaidFeatureEnabled('PROVIDER_LISTING')}
-      providerBoostOn={isPaidFeatureEnabled('PROVIDER_BOOST')}
+      providerBoostOn={!restrictedPilot && isPaidFeatureEnabled('PROVIDER_BOOST')}
+      restrictedPilot={restrictedPilot}
       // Homepage truth audit: "Now Live" / "Coming Soon" cards follow the product's own flags.
       ridesPaymentsOn={isPaidFeatureEnabled('RIDES_PAYMENTS')}
       backgroundChecksOn={isPaidFeatureEnabled('BACKGROUND_CHECKS')}

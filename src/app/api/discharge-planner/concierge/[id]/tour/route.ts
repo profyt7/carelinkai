@@ -14,6 +14,7 @@
 export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
+import { restrictedPilotResponse } from '@/lib/pilot/restricted-mode';
 import { SUPPRESSED_TEST } from '@/lib/concierge/test-orders';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
@@ -28,6 +29,9 @@ import { errorSummary } from '@/lib/log-safe';
 const bodySchema = z.object({ homeId: z.string().min(1) });
 
 export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+  // Restricted pilot mode: the older planner portal is closed on the server (no session, body or database read).
+  const closed = await restrictedPilotResponse('planner_portal');
+  if (closed) return closed;
   try {
     const user = await requireRole([UserRole.DISCHARGE_PLANNER, UserRole.ADMIN]);
     const stepUp = phiStepUpResponse(user); // patient case: PHI step-up

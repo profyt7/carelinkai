@@ -16,9 +16,9 @@ import { CONTACT_PHONE_DISPLAY, CONTACT_PHONE_TEL } from "@/lib/contact";
  * to the thumbnail on close. Role links sit underneath as a compact
  * secondary set — stacked on phones, a small grid on desktop. No form, nothing collected.
  */
-export default function GetStartedPanel({ tourVideo = null, providerListingOn = false }: { tourVideo?: TourVideoData | null; providerListingOn?: boolean }) {
+export default function GetStartedPanel({ tourVideo = null, providerListingOn = false, restrictedPilot = false }: { tourVideo?: TourVideoData | null; providerListingOn?: boolean; restrictedPilot?: boolean }) {
   const [open, setOpen] = useState(false);
-  const links = getStartedLinks({ providerListingOn });
+  const links = getStartedLinks({ providerListingOn, restrictedPilot });
 
   return (
     <section id={GET_STARTED_ANCHOR} className="py-20 bg-white border-t border-neutral-100 scroll-mt-20" data-testid="get-started-panel">

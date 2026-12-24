@@ -29,6 +29,7 @@ import { sendConciergeAdminNotice, sendConciergeFamilyEmail, sendConciergePaidNo
 import { conciergePaymentLinkEmail, conciergePaymentReminderEmail, conciergeShortlistReleasedEmail } from '@/lib/concierge/family-emails';
 import { signShortlistToken, SHORTLIST_PATH_PREFIX } from '@/lib/concierge/shortlist-token';
 import { createInAppNotification } from '@/lib/services/notifications';
+import { isRestrictedPilotMode, RESTRICTED_PILOT_MESSAGES } from '@/lib/pilot/restricted-mode';
 
 export const REMINDER_AFTER_DAYS = 3;
 export const EXPIRE_AFTER_DAYS = 14;
@@ -58,7 +59,7 @@ export function paymentLinkFor(base: string, orderId: string, email: string): st
   return u.toString();
 }
 
-export type OrderActionResult = { ok: true; status: ConciergeOrderStatus; emailed?: boolean } | { ok: false; error: string; code: 400 | 404 | 409 | 500 };
+export type OrderActionResult = { ok: true; status: ConciergeOrderStatus; emailed?: boolean } | { ok: false; error: string; code: 400 | 403 | 404 | 409 | 500 };
 
 type OrderRow = {
   id: string;
@@ -104,6 +105,10 @@ export function shortlistUrlFor(orderId: string): string | null {
 /* ------------------------------ admin actions ----------------------------- */
 
 export async function sendPaymentLink(args: { orderId: string; paymentLinkUrl?: string; actor: EventActor }): Promise<OrderActionResult> {
+  // Restricted pilot mode: no payment link goes out, whether configured in Render or pasted by an admin.
+  if (await isRestrictedPilotMode()) {
+    return { ok: false, code: 403, error: `${RESTRICTED_PILOT_MESSAGES.family_concierge} No payment link was sent.` };
+  }
   const configured = configuredPaymentLink();
   const pasted = args.paymentLinkUrl?.trim() ?? '';
   const base = configured ?? pasted;
@@ -304,6 +309,9 @@ export async function runConciergeOrderSweep(now: Date = new Date()): Promise<Sw
       requestId: o.placementSearchId,
     }).catch((e) => captureError(e instanceof Error ? e : new Error(String(e)), { tags: { feature: 'concierge-pay-when-ready' } }));
   }
+
+  // Restricted pilot mode: no payment reminder goes out either. Expiry above still runs.
+  if (await isRestrictedPilotMode()) return result;
 
   const toRemind = await prisma.conciergeOrder.findMany({
     where: {
